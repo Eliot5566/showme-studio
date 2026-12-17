@@ -4,6 +4,8 @@
 
 **Record one browser workflow. Publish a guide, README, GIF and video.**
 
+**Three-minute challenge** · [Open the sample](https://eliot5566.github.io/showme-studio/Studio.html), rename it and export a GIF. [Tell us where you got stuck · 三分鐘試用回饋](https://github.com/Eliot5566/showme-studio/issues/1)
+
 ![ShowMe Studio recording a three-step timer walkthrough](examples/demo.gif)
 
 Try the included **Studio.html** in desktop Chrome. No account, installation or network connection is needed to build a guide from images. Select **New guide**, drop PNG, JPEG or WebP images, then drag thumbnails to reorder. Edit a caption, pick a color and open Export. Check the images and text, then choose Motion studio to render a clip. Save a draft before refreshing.
