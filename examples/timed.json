@@ -1,0 +1,25 @@
+{
+  "title": "Plan a focused morning",
+  "url": "https://example.invalid/",
+  "style": "iris",
+  "steps": [
+    {
+      "text": "Choose a 25-minute focus session",
+      "click": "#focus",
+      "duration": 1,
+      "effect": "still"
+    },
+    {
+      "text": "Turn off notifications",
+      "click": "#quiet",
+      "duration": 4,
+      "effect": "zoom"
+    },
+    {
+      "text": "Start the timer",
+      "click": "#start",
+      "duration": 3
+    }
+  ],
+  "mp4": true
+}

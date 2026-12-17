@@ -1,0 +1,15 @@
+import fs from 'node:fs'
+const read=file=>fs.readFileSync('extension/'+file,'utf8')
+const inline=src=>src.replace(/<\/script/gi,'<\\/script')
+const icon='data:image/svg+xml;base64,'+Buffer.from(read('mark.svg')).toString('base64')
+const sample=read('sample.json').replaceAll('<','\\u003c')
+const motion=read('motion.js').replace('./gifenc.mjs','data:text/javascript;base64,'+Buffer.from(read('gifenc.mjs')).toString('base64'))
+const html=read('editor.html').replaceAll('mark.svg',icon)
+ .replace('<link rel="stylesheet" href="studio.css">',()=>'<style>'+read('studio.css')+'</style>')
+ .replace('Discard session','Reset example')
+ .replace('<script type="module" src="motion.js"></script>',()=>'<script type="application/json" id="offline-guide">'+sample+'</script><script type="module">'+inline(motion)+'</script>')
+ .replace(/<script src="([\w.-]+)"><\/script>/g,(_,name)=>'<script>'+inline(read(name))+'\n</script>')
+ .replace('</html>',()=>'<footer style="white-space:pre-wrap;font-size:11px"><details><summary>Third-party licenses</summary>'+['fflate-LICENSE.txt','gifenc-LICENSE.md'].map(f=>read(f).replaceAll('&','&amp;').replaceAll('<','&lt;')).join('\n')+'</details></footer></html>')
+fs.writeFileSync('Studio.html',html)
+
+if(fs.existsSync('docs/.nojekyll'))fs.copyFileSync('Studio.html','docs/Studio.html')

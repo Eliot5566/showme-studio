@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Turn screenshots or browser clicks into illustrated Markdown, HTML guides, GIFs and videos."><meta property="og:image" content="https://eliot5566.github.io/showme-studio/Launch-en.png"><link rel="canonical" href="https://eliot5566.github.io/showme-studio/"><title>ShowMe Studio — Clicks to guides</title><link rel="icon" href="mark.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafaf6;color:#19172e;font:17px/1.55 system-ui}main,header,footer{width:min(1200px,90%);margin:auto}header,footer,nav,.brand,.bar{display:flex;align-items:center;justify-content:space-between;gap:20px}header{padding:28px 0;border-bottom:1px solid #dedee2}.brand{font-size:22px;font-weight:760;letter-spacing:-1px;gap:10px}a{color:inherit;text-underline-offset:5px;font-weight:600}nav a{text-decoration:none;font-size:15px}a:hover{color:#6550dc}.hero{display:grid;grid-template-columns:43fr 57fr;gap:4%;align-items:center;padding:8% 0}small{font:600 12px monospace;letter-spacing:1.6px;color:#514590}h1{font-size:clamp(46px,5.6vw,82px);line-height:1.02;letter-spacing:-.065em;margin:24px 0}em{color:#5944e8;font-style:normal}p{color:#59586a;max-width:460px} .cta{display:inline-block;background:#5944e8;color:white;border-radius:13px;text-decoration:none;padding:14px 22px;margin:14px 14px 14px 0}.cta:hover{color:white;background:#342682}.stage{background:#201d36;padding:14px;border-radius:22px;box-shadow:0 24px 50px #332b6426;min-width:0}.bar{color:#dfddf0;font:13px monospace;padding:4px 6px 15px}.dot{color:#c2fc97}video{width:100%;display:block;aspect-ratio:16/9;border-radius:10px}.links{display:flex;gap:22px;justify-content:center;padding:19px 0 4px;color:white;font-size:14px}.links a:hover{color:#c2fc97}section{border-top:1px solid #dedee2;padding:44px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}h2{font-size:clamp(32px,4vw,54px);line-height:1.06;letter-spacing:-.05em;margin:0 0 30px}h3{letter-spacing:-.04em;font-size:24px;margin:12px 0}article{padding:24px;background:#efeff9;border-radius:18px}article:nth-child(2){background:#e7f2e5}article:nth-child(3){background:#f8ebdc}code{font-size:14px;overflow-wrap:anywhere}footer{padding:24px 0;font-size:14px;border-top:1px solid #dedee2}
+@media(max-width:850px){.hero,.grid{grid-template-columns:1fr;gap:24px}.brand{font-size:18px}nav a:nth-child(2){display:none}header{padding:18px 0}.links{gap:14px;font-size:13px}body{font-size:16px}.stage{padding:10px}}
+</style>
+<style>nav{flex-wrap:wrap}header .brand{flex-shrink:0}@media(max-width:600px){header{flex-wrap:wrap}nav{gap:12px}.cta{display:block;width:fit-content}}</style><style>footer{flex-wrap:wrap}nav{gap:15px}@media(max-width:500px){header{display:block}nav{margin-top:12px}} </style><header><div class="brand"><img src="mark.svg" width="38" alt="">ShowMe Studio</div><nav><a href="zh-TW.html">繁中</a><a href="#start">How it works</a><a href="sample/guide.html">Open guide ↗</a><a href="https://github.com/Eliot5566/showme-studio">GitHub ↗</a></nav></header>
+<main><div class="hero"><div><small>LOCAL FIRST &nbsp; / &nbsp; v1.0.0</small><h1>One recording.<br><em>Four formats.</em></h1>
+<p>Turn clicks into Markdown, an offline guide, a GIF and a silent video. Record with the Chrome extension or start from screenshots without installing anything.</p>
+<a class="cta" href="Studio.html">Try the editor →</a> <a href="Studio.html?blank=1">Start blank</a> &nbsp;  <a href="https://github.com/Eliot5566/showme-studio/releases/download/v1.0.0/ShowMe-Chrome-1.0.0.zip" download>Chrome ZIP ↓</a></div>
+<div class="stage"><div class="bar"><span class="dot">● &nbsp; Sample export</span><span>03 steps / ZH-TW</span></div><style>
+#formats{display:flex;gap:8px;justify-content:center;padding:0 0 14px}#formats button{background:#37334f;border:none;color:white;border-radius:9px;font:600 14px system-ui;padding:9px 16px;cursor:pointer}#formats button[aria-pressed=true]{background:#c2fc97;color:#171431}.links{flex-wrap:wrap}video{object-fit:contain;background:#141324}
+</style>
+<div id="formats"><button data-size="wide" aria-pressed="true">16:9</button><button data-size="square" aria-pressed="false">1:1</button><button data-size="tall" aria-pressed="false">9:16</button></div>
+<video controls playsinline muted preload="metadata" poster="sample/wide.png" src="sample/wide.mp4"></video><div class="links"><a id="mp" href="sample/wide.mp4" download>MP4 ↓</a><a id="anim" href="sample/wide.gif">GIF ↗</a>
+<script>
+const video=document.querySelector('video')
+const buttons=document.querySelectorAll('#formats button')
+for(const b of buttons)b.onclick=()=>{
+ for(const item of buttons)item.setAttribute('aria-pressed',String(item===b))
+ const base='sample/'+b.dataset.size
+ video.poster=base+'.png'
+ video.src=base+'.mp4'
+ document.querySelector('#mp').href=video.src
+ document.querySelector('#anim').href=base+'.gif'
+ video.play().catch(()=>{})
+}
+</script>
+<a href="sample/guide.html">HTML ↗</a><a href="sample/guide.zip" download>ZIP ↓</a><a href="sample/walkthrough.showme.json" download>Draft ↓</a></div></div></div>
+<style>
+body{background:#fbfaf7}h1{font-size:clamp(42px,5vw,72px)}
+.hero{padding:6.5% 0}.studio{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}.studio h2{margin-top:14px}.studio p{max-width:490px}
+#swatches{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:24px 0}
+#swatches button,#swatches input{cursor:pointer;border-radius:50%;border:3px solid #fff;width:40px;height:40px;box-shadow:0 0 0 1px #cfccda;padding:0;overflow:hidden}
+#swatches button[aria-pressed=true],#swatches input:focus{outline:2px solid #35255b;outline-offset:3px}
+#swatches input::-webkit-color-swatch-wrapper{padding:0}#swatches input::-webkit-color-swatch{border:0}
+#scene{background:linear-gradient(135deg,#ccffe1,#82ddc9);color:#201c42;padding:5%;border-radius:20px;text-align:center}
+#scene img{width:100%;display:block;border-radius:12px;box-shadow:0 12px 30px #12064221;margin:14px 0}
+#scene div{display:flex;justify-content:space-between;font-weight:650;font-size:14px}#scene b{font-size:18px}
+@media(max-width:850px){.studio{display:block}#scene{margin-top:26px}.hero{padding:48px 0}}
+</style>
+<section class="studio"><div><small>LIVE THEME PREVIEW</small><h2>Make it yours.</h2><p>Pick a theme or set your own color. Open the editor to keep working with that palette.</p>
+<div id="swatches"><input aria-label="Custom brand color" title="Custom color" type="color" value="#5237d4"></div>
+<a id="use" href="Studio.html?style=mint">Use Mint in Studio →</a></div>
+<div id="scene"><div><span>Plan a focused morning</span><span>1 / 3</span></div><img alt="Focus timer with a 25-minute option" src="sample/images/step-1.jpg"><b>Choose a 25-minute focus session</b></div></section>
+<script>
+const swatches=document.querySelector('#swatches'),color=swatches.querySelector('input'),scene=document.querySelector('#scene'),use=document.querySelector('#use')
+function pick(name,first,end,ink){
+ scene.style.background='linear-gradient(135deg,'+first+','+end+')'
+ scene.style.color=ink
+ use.href='Studio.html?style='+encodeURIComponent(({Apricot:'sand',Midnight:'ink'})[name]||name.toLowerCase())
+ use.textContent='Use '+name+' in Studio →'
+ for(const b of swatches.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.title===name))
+}
+for(const [name,a,b,dark] of [['Iris','#d6caff','#b2dafb'],['Mint','#ccffe1','#82ddc9'],['Apricot','#ffdfae','#ffa989'],['Midnight','#30365c','#0f1022',true],['Lagoon','#074a69','#112447',true],['Berry','#771f61','#271238',true]]){
+ const btn=document.createElement('button')
+ btn.title=name;btn.setAttribute('aria-label',name)
+ btn.style.background='linear-gradient(135deg,'+a+','+b+')'
+ btn.onclick=()=>pick(name,a,b,dark?'white':'#201c42')
+ swatches.insertBefore(btn,color)
+}
+swatches.querySelector('[title=Mint]').click()
+color.oninput=()=>{
+ const rgb=color.value.slice(1).match(/../g).map(v=>parseInt(v,16))
+ const dark=rgb.reduce((s,v,i)=>{const n=v/255;return s+[.2126,.7152,.0722][i]*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4)},0)<.179
+ const end='#'+rgb.map(v=>Math.round(v*.62+(dark?0:255*.38)).toString(16).padStart(2,'0')).join('')
+ pick(color.value,color.value,end,dark?'white':'black')
+}
+</script>
+
+<section id="start"><h2>Make your first guide</h2><div class="grid">
+<article><small>01 / CREATE</small><h3>Start offline</h3><p>Open <a href="Studio.html">Studio</a> and choose New guide. Drop in screenshots, add text cards and drag the thumbnails into order.</p></article>
+<article><small>02 / EDIT</small><h3>Set the pace</h3><p>Set a duration for each step. Pick Auto motion, Zoom only or Still frame. Scrub the timeline in Motion studio to review the result.</p><a href="timeline.mp4">Watch an 8-second example ↗</a></article>
+<article><small>03 / REVIEW</small><h3>Save and resume</h3><p>Check every screenshot and caption. Cover private details with Mask area. Choose Export → Save draft to keep editing later. Use Open draft in Studio to resume.</p></article></div></section>
+<section><h2>Want to capture clicks?</h2><p>Load the unpacked Chrome extension to record a page. Or run the included three-step flow with Node.js 22+, or connect an MCP client to a trusted local demo. The source bundle includes the CLI, extension and setup guide.</p><a href="https://github.com/Eliot5566/showme-studio/releases/download/v1.0.0/ShowMe-Toolkit-1.0.0.zip" download>Download the developer toolkit ↓</a></section></main>
+<footer><a href="https://github.com/Eliot5566/showme-studio/releases/tag/v1.0.0">v1.0.0</a><a href="https://github.com/Eliot5566/showme-studio/blob/main/PRIVACY.md">Privacy</a><a href="https://github.com/Eliot5566/showme-studio/issues">Feedback</a>ShowMe Studio<a href="#">Back to top ↑</a></footer></html>
+
+
+
+

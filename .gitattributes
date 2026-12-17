@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.jpg binary
+*.zip binary
+*.webm binary
+*.mp4 binary
+*.html -text
+*.js -text
+*.mjs -text
+*.json -text
+*.svg -text
+*.md -text
+*.txt -text

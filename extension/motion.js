@@ -1,0 +1,238 @@
+import {GIFEncoder,quantize,applyPalette} from './gifenc.mjs'
+const film=$('film'), modal=$('motion'), info=$('progress')
+const ctx=film.getContext('2d',{willReadFrequently:true})
+const ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+let token=0,shots=[],rec
+const sizes={wide:[1280,720],square:[960,960],tall:[720,1280]}
+const mp4Type='video/mp4;codecs=avc1.42001f'
+const canMP4=globalThis.MediaRecorder?.isTypeSupported(mp4Type)
+if(!canMP4)$('mp4').title=tr('MP4 unavailable in this browser')
+function schedule(){
+ let length=0
+ $('segments').replaceChildren()
+ for(const [i,shot] of shots.entries()){
+   shot.start=length
+   shot.span=shot.duration||Number($('speed').value)
+   length+=shot.span
+   const btn=document.createElement('button')
+   btn.style.flex=shot.span+' 1 0'
+   btn.textContent=String(i+1)
+   btn.title=(i+1)+' · '+shot.span+'s'
+   btn.disabled=$('seek').disabled
+   btn.onclick=()=>scrub(shot.start)
+   $('segments').append(btn)
+ }
+ $('seek').max=length
+ return length
+}
+function at(second){
+ const length=Number($('seek').max)
+ const i=Math.max(0,shots.findLastIndex(shot=>shot.start<=second))
+ const shot=shots[i]
+ const phase=Math.min(1,(second-shot.start)/shot.span)
+ $('seek').value=second
+ $('clock').textContent=(i+1)+' / '+shots.length+'   ·   '+second.toFixed(1)+'s / '+length+'s'
+ for(const [n,b] of Array.from($('segments').children).entries())b.classList.toggle('current',n===i)
+ paint(i+phase,second/length)
+ return i
+}
+function scrub(second){
+ if(!shots.length||$('seek').disabled)return
+ token++
+ at(second)
+ info.textContent=''
+}
+$('seek').oninput=()=>scrub(Number($('seek').value))
+function paint(time,progress){
+ const i=Math.min(shots.length-1,Math.floor(time)), t=time-i
+ const {img,x,y,text,effect}=shots[i],c=ctx
+ const [W,H]=sizes[$('ratio').value], tall=W<H,wide=W>H
+ const bar=$('frame').value==='browser'?36:0
+ const factor=film.width/W
+ c.setTransform(factor,0,0,factor,0,0)
+ const grad=c.createLinearGradient(0,0,W,H)
+ palette(guide.style).background.match(/#[a-f0-9]{6}/gi).forEach((v,j)=>grad.addColorStop(j,v))
+ c.fillStyle=grad;c.fillRect(0,0,W,H)
+ const ink=palette(guide.style).ink
+ function label(value,size,cx,cy,width,align='center',rows=1){
+   c.fillStyle=ink;c.font='bold '+size+'px system-ui';c.textAlign=align
+   const chars=Array.from(value.slice(0,512))
+   for(let line=0;line<rows&&chars.length;line++){
+     let part=''
+     while(chars.length&&c.measureText(part+chars[0]).width<width)part+=chars.shift()
+     if(chars.length&&line===rows-1)part=Array.from(part).slice(0,-2).join('')+'…'
+     c.fillText(part.trim(),cx,cy+line*size*1.24)
+   }
+ }
+ const pad=wide?52:36
+ label(guide.title,tall?28:24,pad,wide?44:66,W-pad*2-125,'left')
+ label((i+1)+' / '+shots.length,23,W-pad,wide?44:66,120,'right')
+ const intro=effect==="still"||i===0?1:ease(t/.12)
+ c.save()
+ c.globalAlpha=.78+.22*intro
+ c.translate(0,16*(1-intro))
+ const focus=Number.isFinite(x)&&Number.isFinite(y)
+ const fx=focus?x:.5,fy=focus?y:.5
+ const amount=effect==="still"?0:ease(t/.52)*(1-ease((t-.75)/.25))
+ function panel(left,top,w,h,header,zoom,detail){
+   c.save();c.translate(left,top)
+   c.beginPath();c.roundRect(0,-header,w,h+header,17)
+   c.shadowColor='#12103344';c.shadowBlur=24*factor;c.shadowOffsetY=10*factor
+   c.fillStyle='#fbfafc';c.fill();c.shadowColor='transparent';c.clip()
+   if(header){
+     for(const [j,color] of ['#fa736b','#f4ba4f','#58c38a'].entries()){
+       c.fillStyle=color;c.beginPath();c.arc(21+j*18,-18,5,0,7);c.fill()
+     }
+     c.fillStyle='#eae9f0';c.beginPath();c.roundRect(w*.26,-25,w*.48,14,7);c.fill()
+   }
+   c.beginPath();c.rect(0,0,w,h);c.clip()
+   const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight)*zoom
+   const iw=img.naturalWidth*scale,ih=img.naturalHeight*scale
+   const dx=Math.min(0,Math.max(w-iw,w/2-fx*iw))
+   const dy=Math.min(0,Math.max(h-ih,h/2-fy*ih))
+   c.drawImage(img,dx,dy,iw,ih)
+   if(focus&&!effect){
+     const a=dx+fx*iw,b=dy+fy*ih
+     const prev=shots[i-1],move=1-ease(t/.4),pulse=Math.max(0,(t-.4)*3)
+     if(pulse>0&&pulse<1){
+       c.strokeStyle='rgba(98,55,230,'+(1-pulse)+')';c.lineWidth=5
+       c.beginPath();c.arc(a,b,12+36*pulse,0,Math.PI*2);c.stroke()
+     }
+     if(!tall||detail){
+       c.translate(a+((prev?.x??.75)*w-a)*move,b+((prev?.y??.75)*h-b)*move)
+       if(a>w-35)c.scale(-1,1)
+       if(b>h-40)c.scale(1,-1)
+       c.fillStyle='#231745';c.strokeStyle='white';c.lineWidth=3
+       const cursor=new Path2D('M0 0L10 36L16 24L26 39L33 34L22 20L36 18Z')
+       c.fill(cursor);c.stroke(cursor)
+     }else{
+       c.strokeStyle='#6345ed';c.lineWidth=4;c.beginPath();c.arc(a,b,14,0,7);c.stroke()
+     }
+   }
+   c.restore()
+ }
+ if(img){
+   const maxHeight=tall&&focus?386:wide?534:615
+   const scale=Math.min((W-2*pad)/img.naturalWidth,(maxHeight-bar)/img.naturalHeight)
+   const w=img.naturalWidth*scale,h=img.naturalHeight*scale
+   const middle=tall?(focus?334:505):wide?334:421
+   panel((W-w)/2,middle+(bar-h)/2,w,h,bar,tall&&focus?1:1+(focus ? .32 : .07)*amount,false)
+   if(tall&&focus)panel(pad,550,W-pad*2,389,0,1.85+.47*amount,true)
+ }
+ label(text,tall?44:wide?32:40,W/2,!img?H*.44:tall?1030:wide?648:795,W-2*pad,'center',tall?4:wide?2:3)
+ c.restore()
+ c.fillStyle=ink;c.fillRect(0,H-8,W*progress,8)
+}
+
+function save(blob,ext){
+ const a=document.createElement('a')
+ a.download='showme.'+ext;a.href=URL.createObjectURL(blob);a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function busy(on){
+ $('seek').disabled=on
+ for(const btn of $('segments').children)btn.disabled=on
+ for(const id of ['gif','webm','mp4','play','speed','ratio','frame'])$(id).disabled=on||(id==='mp4'&&!canMP4)
+}
+async function run(mode){
+ const id=++token, gif=mode==='gif',video=mode==='webm'||mode==='mp4'
+ busy(gif||video)
+ const [w,h]=sizes[$('ratio').value]
+ film.width=gif?w/2:w;film.height=gif?h/2:h
+ $('resolution').textContent=w+' × '+h+'  /  GIF '+(w/2)+' × '+(h/2)
+ const length=schedule()
+ let stream,recorder
+ try{
+   if(gif){
+     const encoder=GIFEncoder()
+     // Copy completed frames into immutable chunks without resetting GIF header state.
+     const parts=[]
+     function flush(){
+       parts.push(new Blob([encoder.bytesView()]))
+       encoder.stream.reset()
+     }
+     let palette,previous=-1
+     for(let n=0;n<length*10;n++){
+       if(token!==id)return
+       const index=at(n/10)
+       const pixels=ctx.getImageData(0,0,film.width,film.height).data
+       if(previous!==index){palette=quantize(pixels,256);previous=index}
+       encoder.writeFrame(applyPalette(pixels,palette),film.width,film.height,{palette,delay:100})
+       info.textContent=tr('Encoding GIF · ')+Math.ceil((n+1)*10/length)+'%'
+       if(encoder.bytesView().byteLength>=262144)flush()
+       if(n%3===0)await delay(1)
+     }
+     encoder.finish();flush();save(new Blob(parts,{type:'image/gif'}),'gif')
+   }else{
+     let done
+     at(0)
+     if(video){
+       stream=film.captureStream(30)
+       recorder=rec=new MediaRecorder(stream,{mimeType:mode==='mp4'?mp4Type:'video/webm',videoBitsPerSecond:4500000})
+       const chunks=[]
+       done=new Promise(resolve=>{recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/'+mode}))})
+       recorder.ondataavailable=e=>chunks.push(e.data)
+       recorder.onerror=()=>{if(id===token){token++;busy(false);info.textContent=tr('Encoding failed. Try WebM or GIF.')}}
+       recorder.start()
+     }
+     const start=performance.now()
+     while(id===token){
+       const elapsed=(performance.now()-start)/1000
+       at(Math.min(elapsed,length))
+       info.textContent=(video?tr('Recording · keep this tab visible · '):tr('Preview · '))+elapsed.toFixed(1)+' / '+length+'s'
+       if(elapsed>=length)break
+       await delay(32)
+     }
+     if(id!==token)return
+     if(video){
+       recorder.stop()
+       const blob=await done
+       if(id!==token)return
+       if(!blob.size)throw Error(tr('No video frames. Try GIF.'))
+       save(blob,mode)
+     }
+   }
+   info.textContent=(mode==='preview'?tr('Preview complete'):tr('Download requested'))+' · '+length+'s'
+ }catch(e){info.textContent=e.message}
+ finally{
+   stream?.getTracks().forEach(t=>t.stop())
+   if(id===token)busy(false)
+ }
+}
+$('movie').onclick=async()=>{
+ if(!$('check').checked||!guide.steps.length)return
+ modal.showModal();busy(true);info.textContent=tr('Preparing…')
+ const id=++token
+ try{
+   const ready=[]
+   for(const {src,text,x,y,duration,effect} of guide.steps){
+     if(token!==id)return
+     let img
+     if(src){
+       img=$('list').children[ready.length].querySelector('img')
+       if(!img||img.src!==src){img=new Image();img.src=src}
+       await img.decode()
+     }
+     ready.push({img,text,x,y,duration,effect})
+   }
+   if(token!==id)return
+   shots=ready;run('preview')
+ }catch(e){info.textContent=e.message}
+}
+$('play').onclick=()=>run('preview')
+$('speed').onchange=()=>run('preview')
+for(const setting of ['ratio','frame'])$(setting).onchange=()=>run('preview')
+for(const mode of ['gif','webm','mp4'])$(mode).onclick=()=>run(mode)
+$('closeFilm').onclick=()=>modal.close()
+modal.onclose=()=>{
+ token++;shots=[]
+ if(rec?.state==='recording')rec.stop()
+ film.width=1
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&rec?.state==='recording'){
+   token++;rec.stop();busy(false);info.textContent=tr('Recording cancelled. Keep this tab visible.')
+ }
+})
+

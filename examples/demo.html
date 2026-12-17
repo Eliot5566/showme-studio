@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#ebeee9;font:22px system-ui;color:#183a32;display:grid;place-items:center;height:100vh}
+main{width:840px;background:white;border-radius:28px;padding:48px;box-shadow:0 24px 66px #122d2620}
+small{letter-spacing:4px;font-weight:700;color:#517665}h1{font-size:54px;margin:20px 0}button{border:none;background:#eeeef4;padding:18px 30px;border-radius:16px;color:#293831;font:bold 22px system-ui}button.active{background:#cbf790}section{display:flex;justify-content:space-between;align-items:center;margin:36px 0;border-top:1px solid #ddd;padding-top:30px}#start{background:#173e34;color:white;width:100%}
+</style><main><small>◉ &nbsp; STILL / DAILY PLANNER</small><h1>Make room for focus.</h1>
+<button id="focus" onclick="this.classList.add('active')">25 minutes</button> <button>45 minutes</button> <button>60 minutes</button>
+<section>Notifications<button id="quiet" onclick="this.textContent='Off';this.classList.add('active')">On</button></section>
+<button id="start" onclick="this.textContent='25:00 · In progress'">Start session →</button></main>

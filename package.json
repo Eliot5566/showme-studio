@@ -1,0 +1,32 @@
+{
+  "name": "showme-local-cli",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "bin": {
+    "showme": "cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "browser": "playwright-core install chromium --no-shell",
+    "demo": "node cli.mjs examples/digest.json",
+    "mcp": "node server.mjs",
+    "test": "node test-mcp.mjs",
+    "check-popup": "node test-popup.cjs",
+    "test:editor": "node test-summary.mjs && node test-create.mjs && node test-draft.mjs && node test-language.mjs && node test-offline.mjs && node test-timeline.mjs",
+    "test:chrome": "node test-popup.cjs && node test-switch.cjs && node test-retake.mjs",
+    "build": "node build-demo.mjs",
+    "verify": "npm run build && npm run test:editor && npm run test:chrome && npm test && npm run test:print",
+    "test:print": "node test-print.mjs && node test-print.mjs --extension",
+    "verify:release": "npm run verify && node verify.mjs && node test-color.mjs && node test-motion.mjs && node stress.mjs",
+    "bundle": "node bundle.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "fflate": "0.8.4",
+    "playwright-core": "1.66.0",
+    "zod": "^4.6.7"
+  }
+}
