@@ -15,7 +15,7 @@
     "mcp": "node server.mjs",
     "test": "node test-mcp.mjs",
     "check-popup": "node test-popup.cjs",
-    "test:editor": "node test-summary.mjs && node test-create.mjs && node test-draft.mjs && node test-language.mjs && node test-offline.mjs && node test-timeline.mjs",
+    "test:editor": "node test-start.mjs && node test-summary.mjs && node test-create.mjs && node test-draft.mjs && node test-language.mjs && node test-offline.mjs && node test-timeline.mjs",
     "test:chrome": "node test-popup.cjs && node test-switch.cjs && node test-retake.mjs",
     "build": "node build-demo.mjs",
     "verify": "npm run build && npm run test:editor && npm run test:chrome && npm test && npm run test:print",

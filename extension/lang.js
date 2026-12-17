@@ -42,6 +42,7 @@ const messages={
 'Try a three-step guide':'試編三步教學','Edit a caption, preview the guide, then export a GIF or save a draft.':'先改一段說明、預覽教學，再匯出 GIF 或儲存草稿。',
 'Load example':'載入範例','Example ready':'已載入範例','Start here':'從這裡開始'
 }
+if(offline&&new URLSearchParams(location.search).get('lang')==='zh-TW')localStorage.uiLang='zh-Hant'
 const chinese=()=>localStorage.uiLang?localStorage.uiLang==='zh-Hant':/^zh($|-)/i.test(navigator.language)
 const tr=key=>chinese()&&Object.hasOwn(messages,key)?messages[key]:key
 const languageButton=document.getElementById('language')

@@ -26,16 +26,62 @@ function slides(){
  '<section id="s'+i+'">'+esc(guide.title)+' · '+(i+1)+' / '+a.length+'<h2>'+esc(s.text)+'</h2>'+(s.src?'<img alt="Step '+(i+1)+'" src="'+s.src+'">':'')+'<div>'+(i?'<a href="#s'+(i-1)+'">'+tr('← Back')+'</a>':'')+'<a href="#s'+((i+1)%a.length)+'">'+tr(i===a.length-1?'Restart':'Next →')+'</a></div></section>').join('')
 }
 function gate(){
+ const zh=chinese(),empty=!guide.steps.length
+ $('exportHelp').textContent=empty?(zh?'先加入圖片或文字。':'Add an image or text first.'):$('check').checked?(zh?'只要 GIF？按「動畫工作室」，再按 GIF。':'For a GIF only, open Motion studio and choose GIF.'):(zh?'請先逐步檢查，再勾選上方方框來啟用下載。':'Review each step, then tick the checkbox above to unlock downloads.')
+ const risks=[guide.title,...guide.steps.map(s=>s.text)].map((s,i)=>/[\w.+-]+@[\w.-]+\.[a-z]{2,}|09\d{2}[- ]?\d{3}[- ]?\d{3}|(?:password|密碼|token)\s*[:=：]\s*\S/i.test(s)?(i|| (zh?'標題':'title')):null).filter(Boolean)
+ $('risk').textContent=risks.length?(zh?'文字可能含個資或密碼，請檢查標題或步驟 ':'Possible private text. Check title or step ')+risks.join(', ')+(zh?'。此檢查不包含圖片。':' (images not scanned).'):''
+ $('risk').hidden=!risks.length
  draftButtons()
- $('movie').disabled=$('zip').disabled=$('print').disabled=!$('check').checked||!guide.steps.length
+ $('pack').disabled=$('movie').disabled=$('zip').disabled=$('print').disabled=!$('check').checked||!guide.steps.length
 }
 function change(persist=true){
- if(persist){dirty=true;sampleGuide=null;saveDraft()}
+ if(persist){dirty=true;if(sampleGuide){sampleGuide=null;setupStart()}saveDraft()}
  updateSummary()
  $('check').checked=false;gate()
 }
+function setupStart(){
+ const t=(en,zh)=>chinese()?zh:en
+ const demo=guide===sampleGuide,empty=!guide.steps.length
+ $('startHere').hidden=!offline
+ $('startTag').textContent=t('01   IMAGES     /     02   CAPTIONS     /     03   EXPORT','01　選圖片　 /　 02　寫說明　 /　 03　匯出')
+ $('startTitle').textContent=demo?t('Make your first guide','第一次用？先做一份圖解教學'):empty?t('Choose your screenshots','先選幾張操作截圖'):t('Edit your steps','編輯你的教學')
+ $('startHint').textContent=demo?t('The three steps below are examples. Choose your own screenshots to replace them, or try editing the first caption.','下方三張圖是範例。選自己的截圖就會換掉範例，或先試著修改第一步。'):empty?t('Select PNG, JPEG or WebP files in order.','依序選取 PNG、JPEG 或 WebP 圖片。'):t('Edit the text above each image. Review all steps before exporting.','點圖片上方的文字就能修改。檢查完每一步，再按右上方匯出。')
+ $('myPictures').textContent=demo||empty?t('Use my screenshots','用自己的截圖'):t('Add images','再加入圖片')
+ $('trySteps').textContent=demo?t('Try the example','跟著範例試做'):t('Edit step 1','修改第一步')
+ $('trySteps').hidden=empty
+ $('resumeDraft').textContent=t('Open draft','開啟草稿')
+ $('resumeDraft').onclick=()=>$('picker').click()
+ $('trySteps').onclick=()=>focusStep(0)
+ if(offline&&location.hostname==='eliot5566.github.io'){
+   $('watch').hidden=false
+   $('watchLabel').textContent=t('Watch the walkthrough · Mandarin','▶ 看操作示範（中文旁白）')
+   $('watch').ontoggle=()=>{
+     if(!$('watch').open)$('lesson').pause()
+     else if(!$('lesson').src){
+       const track=document.createElement('track')
+       Object.assign(track,{kind:'captions',srclang:'zh-TW',label:'繁體中文',src:'quickstart.vtt'})
+       $('lesson').append(track)
+       $('lesson').src='quickstart.mp4'
+     }
+   }
+ }
+ $('recordHint').textContent=t('Want to record clicks? Use the Chrome extension. This editor starts with screenshots.','想自動記錄滑鼠操作？請先安裝 Chrome 擴充功能。這裡可直接用截圖製作。')
+ $('pack').textContent=t('Download guide + GIF + video','一次下載教學、GIF 和影片')
+ $('packHint').textContent=t('One ZIP with HTML, Markdown, GIF, subtitles and WebM. Stay on this tab. Without an audio file the video is silent.','一個 ZIP 包含 HTML、Markdown、GIF、字幕與 WebM。請留在此分頁。未選音檔時，影片沒有聲音。')
+ $('audioTitle').textContent=t('Optional narration file','選用旁白音檔')
+}
+function focusStep(i){
+ const step=$('list').children[i]
+ if(!step)return
+ step.scrollIntoView({block:'center'})
+ const field=step.querySelector('input')
+ field.focus({preventScroll:true});field.select()
+}
+let lastGuide
 function draw(persist=true){
+ if(guide!==lastGuide){$("voice").value="";lastGuide=guide}
  const a=guide.steps
+ setupStart()
  if(removed&&removed.guide!==guide)removed=null
  $('welcome').hidden=!!a.length
  $('title').value=guide.title
@@ -59,6 +105,13 @@ function draw(persist=true){
    if(s.src){const img=new Image();img.src=s.src;el.append(img)}
    else el.append(offline?(chinese()?'純文字':'Text only'):tr('Text only · capture missed or rate limited'))
    toolsFor(el,s);timingControls(el,s)
+   if(offline){
+     const next=document.createElement('button')
+     next.className='nextStep'
+     next.textContent=i+1<a.length?(chinese()?'下一步 →':'Next step →'):(chinese()?'檢查並匯出 →':'Review & export →')
+     next.onclick=()=>i+1<a.length?focusStep(i+1):$('export').click()
+     el.append(next)
+   }
    $('list').append(el)
  })
  rail()
@@ -86,7 +139,7 @@ async function show(print){
 }
 $('preview').onclick=()=>show(false)
 $('print').onclick=()=>show(true)
-$('zip').onclick=()=>{
+function guideFiles(){
  const md=s=>esc(s.replace(/\s+/g,' ')).replace(/([\\`*_{}\[\]()#+.!|~-])/g,'\\$1')
  let readme='# '+md(guide.title)+'\n'
  const files={'guide.html':fflate.strToU8(slides())}
@@ -98,6 +151,10 @@ $('zip').onclick=()=>{
    readme+='\n![Step '+(i+1)+']('+path+')\n'
  })
  files['README.md']=fflate.strToU8(readme)
+ return files
+}
+$('zip').onclick=()=>{
+ const files=guideFiles()
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}))
  link.download='showme-guide.zip';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)

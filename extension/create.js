@@ -38,16 +38,19 @@ if(offline){
    guide.steps.push({text:tr('Describe this step'),src:''})
    draw();$('list').lastElementChild.querySelector('input').select()
  }
- $('addImages').onclick=()=>pick.click()
- pick.onchange=()=>{const files=Array.from(pick.files);pick.value='';importFiles(files)}
+ let replacing=false
+ $('myPictures').onclick=()=>{replacing=guide===sampleGuide;pick.click()}
+ $('addImages').onclick=()=>{replacing=false;pick.click()}
+ pick.onchange=()=>{const files=Array.from(pick.files);pick.value='';importFiles(files,replacing);replacing=false}
  bar.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();bar.classList.add('target')}}
  bar.ondragleave=()=>bar.classList.remove('target')
  bar.ondrop=e=>{e.preventDefault();bar.classList.remove('target');importFiles([...e.dataTransfer.files])}
  for(const name of ['dragover','drop'])window.addEventListener(name,e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()})
- async function importFiles(files){
+ async function importFiles(files,replace=false){
    if(!files.length||bar.inert)return
-   if(files.length+guide.steps.length>25)return say(tr('Maximum 25 steps.'))
-   const current=guide,added=[]
+   const original=guide,base=replace?{title:tr('Untitled guide'),steps:[],style:guide.style}:guide
+   if(files.length+base.steps.length>25)return say(tr('Maximum 25 steps.'))
+   const current=base,added=[]
    bar.inert=true
    try{
      for(const f of files){
@@ -63,11 +66,11 @@ if(offline){
          added.push({text:tr('Describe this step'),src:canvas.toDataURL('image/jpeg',.88)})
        }finally{bitmap.close()}
      }
-     if(guide!==current)return
-     if(new Blob([JSON.stringify({...guide,steps:guide.steps.concat(added)})]).size>7999000)return say(tr('Draft exceeds the 8 MB import limit.'))
-     const index=guide.steps.length
+     if(guide!==original||(replace&&guide!==sampleGuide))return
+     if(new Blob([JSON.stringify({...base,steps:base.steps.concat(added)})]).size>7999000)return say(tr('Draft exceeds the 8 MB import limit.'))
+     guide=base;const index=guide.steps.length
      guide.steps.push(...added)
-     draw();$('list').children[index].querySelector('input').select()
+     draw();focusStep(index)
    }catch{say(tr('Use valid PNG, JPEG or WebP images up to 20 MB each. No images added.'))}
    finally{bar.inert=false}
  }

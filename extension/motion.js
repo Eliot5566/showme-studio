@@ -135,9 +135,9 @@ function busy(on){
  for(const btn of $('segments').children)btn.disabled=on
  for(const id of ['gif','webm','mp4','play','speed','ratio','frame'])$(id).disabled=on||(id==='mp4'&&!canMP4)
 }
-async function run(mode){
+async function run(mode,pack){
  const id=++token, gif=mode==='gif',video=mode==='webm'||mode==='mp4'
- busy(gif||video)
+ busy(gif||video||!!pack)
  const [w,h]=sizes[$('ratio').value]
  film.width=gif?w/2:w;film.height=gif?h/2:h
  $('resolution').textContent=w+' × '+h+'  /  GIF '+(w/2)+' × '+(h/2)
@@ -163,48 +163,78 @@ async function run(mode){
        if(encoder.bytesView().byteLength>=262144)flush()
        if(n%3===0)await delay(1)
      }
-     encoder.finish();flush();save(new Blob(parts,{type:'image/gif'}),'gif')
+     encoder.finish();flush()
+     const gifBlob=new Blob(parts,{type:'image/gif'})
+     if(pack)return gifBlob
+     save(gifBlob,'gif')
    }else{
-     let done
+     let done,encoded=0
      at(0)
      if(video){
-       stream=film.captureStream(30)
-       recorder=rec=new MediaRecorder(stream,{mimeType:mode==='mp4'?mp4Type:'video/webm',videoBitsPerSecond:4500000})
+       stream=film.captureStream(mode==='webm'?0:30)
+       if(pack?.sound){
+         const dest=pack.audio.createMediaStreamDestination()
+         const source=pack.audio.createBufferSource()
+         source.buffer=pack.sound;source.connect(dest)
+         stream.addTrack(dest.stream.getAudioTracks()[0])
+         pack.source=source
+       }
+       recorder=rec=new MediaRecorder(stream,{mimeType:mode==='mp4'?mp4Type:(pack?.sound?'video/webm;codecs=vp8,opus':'video/webm;codecs=vp8'),videoBitsPerSecond:4500000})
        const chunks=[]
        done=new Promise(resolve=>{recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/'+mode}))})
-       recorder.ondataavailable=e=>chunks.push(e.data)
+       recorder.ondataavailable=e=>{chunks.push(e.data);encoded+=e.data.size}
        recorder.onerror=()=>{if(id===token){token++;busy(false);info.textContent=tr('Encoding failed. Try WebM or GIF.')}}
-       recorder.start()
+       if(mode==='webm')recorder.start(500)
+       else recorder.start()
+       pack?.source?.start()
      }
      const start=performance.now()
      while(id===token){
        const elapsed=(performance.now()-start)/1000
-       at(Math.min(elapsed,length))
+       at(Math.min(elapsed,length));if(video)stream.getVideoTracks()[0].requestFrame?.()
        info.textContent=(video?tr('Recording · keep this tab visible · '):tr('Preview · '))+elapsed.toFixed(1)+' / '+length+'s'
        if(elapsed>=length)break
        await delay(32)
      }
      if(id!==token)return
      if(video){
+       if(mode==='webm'){
+         for(let i=0;i<40&&encoded<512&&id===token;i++){
+           at(length);stream.getVideoTracks()[0].requestFrame?.();await delay(50)
+         }
+       }
+       if(id!==token)return
        recorder.stop()
        const blob=await done
        if(id!==token)return
-       if(!blob.size)throw Error(tr('No video frames. Try GIF.'))
+       if(blob.size<512)throw Error(tr('No video frames. Try GIF.'))
+       if(pack)return blob
        save(blob,mode)
      }
    }
    info.textContent=(mode==='preview'?tr('Preview complete'):tr('Download requested'))+' · '+length+'s'
- }catch(e){info.textContent=e.message}
+ }catch(e){if(pack)throw e;info.textContent=e.message}
  finally{
    stream?.getTracks().forEach(t=>t.stop())
-   if(id===token)busy(false)
+   if(!pack&&id===token)busy(false)
  }
 }
-$('movie').onclick=async()=>{
+$('movie').onclick=()=>prepare(false)
+$('pack').onclick=()=>prepare(true)
+async function prepare(all){
+ if(modal.open)return
+ const pack=all?{}:null
  if(!$('check').checked||!guide.steps.length)return
  modal.showModal();busy(true);info.textContent=tr('Preparing…')
  const id=++token
  try{
+   if(all&&$('voice').files.length){
+     const file=$('voice').files[0]
+     if(file.size>25000000)throw Error(chinese()?'旁白音檔上限 25 MB':'Audio limit: 25 MB')
+     pack.audio=new AudioContext()
+     await pack.audio.resume()
+     pack.sound=await pack.audio.decodeAudioData(await file.arrayBuffer())
+   }
    const ready=[]
    for(const {src,text,x,y,duration,effect} of guide.steps){
      if(token!==id)return
@@ -217,8 +247,27 @@ $('movie').onclick=async()=>{
      ready.push({img,text,x,y,duration,effect})
    }
    if(token!==id)return
-   shots=ready;run('preview')
- }catch(e){info.textContent=e.message}
+   shots=ready
+   if(!all)return run('preview')
+   const length=schedule()
+   if(pack.sound&&pack.sound.duration>length){
+     throw Error(chinese()?'旁白超過影片長度，請增加各步秒數。':'Narration exceeds video length. Increase step durations.')
+   }
+   const files=guideFiles()
+   const stamp=n=>new Date(n*1000).toISOString().slice(11,23).replace('.',',')
+   files['captions.srt']=fflate.strToU8(shots.map((s,i)=>[i+1,stamp(s.start)+' --> '+stamp(s.start+s.span),s.text.replace(/\s+/g,' '),''].join('\n')).join('\n'))
+   for(const mode of ['webm','gif']){
+     const expected=token+1
+     const blob=await run(mode,pack)
+     if(!blob||token!==expected)return
+     files['showme.'+mode]=new Uint8Array(await blob.arrayBuffer())
+     if(token!==expected)return
+   }
+   save(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),'zip')
+   info.textContent=chinese()?'已要求下載 showme.zip，請確認下載完成。':'Check your downloads for showme.zip.'
+   busy(false)
+ }catch(e){if(modal.open){info.textContent=e.message;busy(!shots.length)}}
+ finally{if(pack?.audio)await pack.audio.close()}
 }
 $('play').onclick=()=>run('preview')
 $('speed').onchange=()=>run('preview')
@@ -235,4 +284,3 @@ document.addEventListener('visibilitychange',()=>{
    token++;rec.stop();busy(false);info.textContent=tr('Recording cancelled. Keep this tab visible.')
  }
 })
-

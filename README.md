@@ -23,6 +23,22 @@ Try the included **Studio.html** in desktop Chrome. No account, installation or 
 3. Open **Motion studio**, select **GIF** and keep the tab visible until the download finishes. Open the file to check the result.
 4. To keep an editable copy, use **Save draft** before closing. A GIF cannot restore your steps.
 
+## One download from the updated web editor
+
+Choose **Use my screenshots** to replace the untouched sample, or **Try the example** to edit its first caption. Use **Next step** to move between captions. Select **Review & export**, check each screenshot and caption, and tick the review box. **Download guide + GIF + video** creates a ZIP with HTML, Markdown, JPEGs, GIF, SRT and WebM. Stay on the tab. Optionally choose a narration file up to 25 MB first. Its duration must fit the timeline. Audio is used only in the combined export, and is not saved in editable drafts.
+
+The text review hint checks common email, Taiwan mobile and password patterns in the title and captions. It does not scan images or redact anything. Always review the actual files.
+
+### Windows narration preview (current source checkout)
+
+Install Node.js 22, PowerShell 7 with System.Speech and a Windows desktop voice for en-US or zh-TW. Run npm ci and npm run browser. Review your saved draft locally, then run:
+
+~~~sh
+node narrate.mjs walkthrough.showme.json narrated.zip --reviewed
+~~~
+
+Speech is synthesized locally. Use short captions that can be read within five seconds. The command replaces per-step timing for this export only and refuses to overwrite a ZIP. Choose a trusted draft. This preview is separate from the v1.0.0 release.
+
 ## Match your brand
 
 Choose Iris, Midnight, Apricot, Mint, Lagoon or Berry. The color picker creates a gradient from your own color. HTML and motion exports share the palette. The Markdown keeps its native styling.

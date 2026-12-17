@@ -17,7 +17,7 @@ const add=p=>{
  if(fs.statSync(p).isDirectory())for(const file of fs.readdirSync(p).sort())add(p+'/'+file)
  else files[p]=read(p)
 }
-for(const item of ['.github','.gitignore','.gitattributes','examples','extension','Studio.html','package.json','package-lock.json','benchmark.mjs','build-demo.mjs','bundle.mjs','cli.mjs','config.mjs','practice.mjs','server.mjs','stress.mjs','verify.mjs','AGENTS.md','CLAUDE.md','CONTRIBUTING.md','DISTRIBUTION.md','PRIVACY.md','QA.md','README.md','RELEASE.md','SECURITY.md','SETUP.md'])add(item)
+for(const item of ['.github','.gitignore','.gitattributes','examples','extension','Studio.html','package.json','package-lock.json','benchmark.mjs','narrate.mjs','build-demo.mjs','bundle.mjs','cli.mjs','config.mjs','practice.mjs','server.mjs','stress.mjs','verify.mjs','AGENTS.md','CLAUDE.md','CONTRIBUTING.md','DISTRIBUTION.md','PRIVACY.md','QA.md','README.md','RELEASE.md','SECURITY.md','SETUP.md'])add(item)
 for(const item of fs.readdirSync('.').sort())if(/^test-[a-z-]+\.[cm]js$/.test(item))add(item)
 const out='release-out/'
 fs.mkdirSync(out,{recursive:true})
@@ -37,4 +37,3 @@ zip('Toolkit',files)
 save('Studio.html',files['Studio.html'])
 fs.writeFileSync(out+'SHA256SUMS.txt',hashes.join('\n')+'\n')
 console.log(hashes.join('\n'))
-
