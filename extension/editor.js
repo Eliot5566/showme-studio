@@ -55,6 +55,10 @@ function setupStart(){
  $('resumeDraft').onclick=()=>$('picker').click()
  $('trySteps').onclick=()=>focusStep(0)
  if(offline&&location.hostname==='eliot5566.github.io'){
+   const invoice=$('invoice')
+   invoice.hidden=(!demo&&!empty)||new URLSearchParams(location.search).get('example')==='invoice'
+   invoice.textContent=t('Try a billing tutorial with narration','試做發票教學與旁白')
+   invoice.href=chinese()?'?example=invoice&lang=zh-TW&narrate=zh':'?example=invoice&lang=en&narrate=en'
    $('flowScan').hidden=!guide.steps.some(s=>s.src)
    $('flowScan').textContent=t('Analyze all steps','分析全部步驟')
    $('flowScan').onclick=async()=>{
@@ -119,6 +123,8 @@ function setupStart(){
  reader.onchange=()=>{
    $('pack').textContent=reader.value==='off'?t('Download guide + GIF + video','一次下載教學、GIF 和影片'):t('Generate guide + GIF + narrated video','生成教學、GIF 和旁白影片')
    const auto=reader.value!=='off'
+   $('paceLabel').textContent=t('Speaking speed','旁白語速')
+   $('paceLabel').hidden=$('pace').hidden=!auto
    $('voice').disabled=auto
    $('voice').hidden=auto
    $('audioTitle').hidden=auto
@@ -253,7 +259,28 @@ if(offline){
  const chosen=new URLSearchParams(location.search).get('style')
  if(new URLSearchParams(location.search).has('blank'))guide={title:tr('Untitled guide'),steps:[],style:'iris'}
  if(typeof chosen==='string'&&(isColor(chosen)||Object.hasOwn(mats,chosen)))guide.style=chosen
+ const invoice=location.hostname==='eliot5566.github.io'&&new URLSearchParams(location.search).get('example')==='invoice'&&!new URLSearchParams(location.search).has('blank')
+ if(invoice)guide={title:tr('Untitled guide'),steps:[],style:'iris'}
  draw(false)
+ if(invoice){
+   const initial=guide
+   $('status').textContent=chinese()?'正在載入發票範例…':'Loading invoice example…'
+   fetch('sample/Invoice.json').then(r=>r.blob()).then(async file=>{
+     const next=await readDraft(file)
+     if(guide!==initial||dirty||guide.steps.length)return
+     if(chinese()){
+       next.title='下載十一月的發票'
+       next.steps.forEach((s,i)=>s.text=['先打開帳單頁面。','找到十一月的發票，點選右側的 PDF。','確認右下角顯示下載完成。'][i])
+     }
+     else next.steps[2].text='Check for the download confirmation in the lower right.'
+     Object.assign(next.steps[0],{x:.11,y:.52})
+     Object.assign(next.steps[1],{x:.935,y:.44})
+     Object.assign(next.steps[2],{x:.79,y:.87,effect:'zoom'})
+     guide=sampleGuide=next
+     draw(false)
+     $('status').textContent=chinese()?'修改第一步，逐張檢查，再到匯出區勾選確認並生成旁白影片。':'Edit step one, review each image, then confirm under Export and generate the narrated video.'
+   }).catch(()=>{if(guide===initial)say(chinese()?'無法載入範例，請重新整理。':'Reload to retry the example.')})
+ }
 }else if(location.origin==='https://studio.invalid' && window.draft){guide=window.draft;draw(false);document.getElementById('check').parentNode.lastChild.textContent=' Generate local drafts for later review.'}
 else chrome.storage.session.get(['guide','active']).then(data=>{
  if(data.active){$('tip').textContent=tr('Recording. Click the extension again to finish.');return}

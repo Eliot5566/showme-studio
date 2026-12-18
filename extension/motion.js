@@ -74,7 +74,10 @@ function paint(time,progress){
  c.translate(0,16*(1-intro))
  const focus=Number.isFinite(x)&&Number.isFinite(y)
  const fx=focus?x:.5,fy=focus?y:.5
- const amount=effect==="still"?0:ease(t/.52)*(1-ease((t-.75)/.25))
+ // Keep the focus steady after the click, including during long sentences.
+ const elapsed=t*shots[i].span
+ const settle=Math.min(1.1,shots[i].span*.4)
+ const amount=effect==="still"?0:focus?ease(elapsed/settle):ease(t)*.45
  function panel(left,top,w,h,header,zoom,detail){
    c.save();c.translate(left,top)
    c.beginPath();c.roundRect(0,-header,w,h+header,17)
@@ -94,7 +97,7 @@ function paint(time,progress){
    c.drawImage(img,dx,dy,iw,ih)
    if(focus&&!effect){
      const a=dx+fx*iw,b=dy+fy*ih
-     const prev=shots[i-1],move=1-ease(t/.4),pulse=Math.max(0,(t-.4)*3)
+     const prev=shots[i-1],move=1-ease(elapsed/settle),pulse=Math.max(0,(elapsed-settle)/Math.min(.52,shots[i].span*.4))
      if(pulse>0&&pulse<1){
        c.strokeStyle='rgba(98,55,230,'+(1-pulse)+')';c.lineWidth=5
        c.beginPath();c.arc(a,b,12+36*pulse,0,Math.PI*2);c.stroke()
@@ -262,7 +265,7 @@ function narrate(ready,lang,pack){
      }catch(e){finish(e)}
    }
    info.textContent=zh?'正在下載或讀取本機語音模型…':'Loading voice model…'
-   worker.postMessage({texts,lang})
+   worker.postMessage({texts,lang,pace:Number($('pace').value)})
  })
 }
 async function prepare(all){

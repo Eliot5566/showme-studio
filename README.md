@@ -41,7 +41,9 @@ Orange outlines flag possible matches such as emails, Taiwan phone numbers or pa
 
 ### Narrate in the browser
 
-[Try English narration](https://eliot5566.github.io/showme-studio/Studio.html?narrate=en) · [試做中文旁白影片](https://eliot5566.github.io/showme-studio/Studio.html?lang=zh-TW&narrate=zh)
+[Try English narration](https://eliot5566.github.io/showme-studio/Studio.html?example=invoice&lang=en&narrate=en) · [試做中文旁白影片](https://eliot5566.github.io/showme-studio/Studio.html?example=invoice&lang=zh-TW&narrate=zh)
+
+The invoice example opens with three editable screenshots. Review each step, confirm the privacy check under Export, then choose a speaking speed and generate the bundle. Slower speech may extend the video.
 
 On the hosted editor, choose a language under Video narration, review each step and click Generate guide + GIF + narrated video. The first export fetches about 93 MB of verified voice assets from jsDelivr and Hugging Face. Text and images stay local. Narration follows your captions and extends the timeline as needed. Use the combined ZIP, not the individual silent movie controls. [Voice models and privacy](https://eliot5566.github.io/showme-studio/voice-info.html).
 

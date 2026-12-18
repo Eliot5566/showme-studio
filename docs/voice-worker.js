@@ -25,7 +25,7 @@ async function load(key){
  return bytes
 }
 const asURL=(bytes,type)=>URL.createObjectURL(new Blob([bytes],{type}))
-self.onmessage=async({data:{texts,lang}})=>{
+self.onmessage=async({data:{texts,lang,pace=1}})=>{
  try{
    let loaded=0
    const [js,data,wasm,rt,simd,model]=await Promise.all(['ph','data','wasm','runtime','simd',lang].map(async key=>{
@@ -52,10 +52,18 @@ self.onmessage=async({data:{texts,lang}})=>{
      const {output}=await session.run({
        input:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),
        input_lengths:new ort.Tensor('int64',BigInt64Array.of(BigInt(ids.length)),[1]),
-       scales:new ort.Tensor('float32',Float32Array.of(.667,1,.8),[3])
+       scales:new ort.Tensor('float32',Float32Array.of(.667,[1.12,.91].includes(pace)?pace:1,.8),[3])
      })
      const pcm=output.data
      if(!pcm.length||pcm.length>22050*16||!pcm.some(x=>Math.abs(x)>.001))throw Error('Check caption '+(index+1))
+     // Match phrase levels without amplifying quiet tails or clipping peaks.
+     let peak=0,power=0,count=0
+     for(const v of pcm){
+       peak=Math.max(peak,Math.abs(v))
+       if(Math.abs(v)>.01){power+=v*v;count++}
+     }
+     const gain=Math.min(.92/peak,1.6,.16/Math.sqrt(power/(count||1)))
+     for(let i=0;i<pcm.length;i++)pcm[i]*=gain*Math.min(1,i/110,(pcm.length-1-i)/110)
      clips.push(pcm)
    }
    postMessage({clips},clips.map(c=>c.buffer))
