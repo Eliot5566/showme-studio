@@ -25,7 +25,11 @@ Try the included **Studio.html** in desktop Chrome. No account, installation or 
 
 ## One download from the updated web editor
 
-Choose **Use my screenshots** to replace the untouched sample, or **Try the example** to edit its first caption. Use **Next step** to move between captions. Select **Review & export**, check each screenshot and caption, and tick the review box. **Download guide + GIF + video** creates a ZIP with HTML, Markdown, JPEGs, GIF, SRT and WebM. Stay on the tab. Optionally choose a narration file up to 25 MB first. Its duration must fit the timeline. Audio is used only in the combined export, and is not saved in editable drafts.
+Choose **Analyze all steps** to scan a sequence in the hosted editor. The review compares neighboring screenshots and prioritizes labels near captured clicks. If a local browser language model is already available, it can rank recognized labels. It cannot run actions. Existing captions stay in place unless you edit them. Check each mask individually. Review text-only steps by hand.
+
+The ZIP includes a printable **handbook.html** with a linked contents page. Extract it alongside the images directory. The hosted editor selects H.264/AAC MP4 where supported. Switch to WebM if recording fails.
+
+Choose **Use my screenshots** to replace the untouched sample, or **Try the example** to edit its first caption. Use **Next step** to move between captions. Select **Review & export**, check each screenshot and caption, and tick the review box. **Download guide + GIF + video** creates a ZIP with HTML, Markdown, JPEGs, GIF, SRT and MP4 or WebM. Stay on the tab. Optionally choose a narration file up to 25 MB first. Its duration must fit the timeline. Audio is used only in the combined export, and is not saved in editable drafts.
 
 The text review hint checks common email, Taiwan mobile and password patterns in the title and captions. It does not scan images or redact anything. Always review the actual files.
 

@@ -55,6 +55,32 @@ function setupStart(){
  $('resumeDraft').onclick=()=>$('picker').click()
  $('trySteps').onclick=()=>focusStep(0)
  if(offline&&location.hostname==='eliot5566.github.io'){
+   $('flowScan').hidden=!guide.steps.some(s=>s.src)
+   $('flowScan').textContent=t('Analyze all steps','分析全部步驟')
+   $('flowScan').onclick=async()=>{
+     if(!window.showMeScanConsent&&!confirm(t('Download about 9 MB of OCR tools from jsDelivr? Images stay on this device. Check results before applying.','從 jsDelivr 下載約 9 MB 辨識工具？圖片留在本機，套用前可逐步檢查。')))return
+     window.showMeScanConsent=true
+     $('flowScan').disabled=true
+     const original=guide
+     const inputs=guide.steps.map((s,i)=>({step:s,src:s.src,img:$('list').children[i].querySelector('img')}))
+     const valid=()=>original===guide&&inputs.length===guide.steps.length&&inputs.every(({step,src},i)=>step===guide.steps[i]&&src===step.src)
+     try{
+       const {flow}=await import('./scan.js')
+       if(valid())await flow(inputs,chinese(),valid,(items,apply)=>{
+         if(!valid())return
+         for(const r of items){
+           if(r.hits.length&&!r.masked)scanFlags.set(r.step,true)
+           if(!apply)continue
+           if(r.masked){r.step.src=r.masked;scanFlags.delete(r.step)}
+           if(r.caption)r.step.text=r.caption
+         }
+         $('check').checked=false
+         if(apply)draw()
+         else gate()
+       })
+     }catch{say(t('Analysis unavailable. Try Scan image.','分析失敗，請改用單張掃描。'))}
+     finally{$('flowScan').disabled=false}
+   }
    $('watch').hidden=false
    $('watchLabel').textContent=t('Watch the walkthrough · Mandarin','▶ 看操作示範（中文旁白）')
    $('watch').ontoggle=()=>{
@@ -81,6 +107,15 @@ function setupStart(){
  const choices=[t('Silent or use my audio','無聲或使用自己的音檔'),t('Read captions · Mandarin','自動朗讀步驟 · 中文'),t('Read captions · English','自動朗讀步驟 · 英文')]
  choices.forEach((label,i)=>reader.options[i].textContent=label)
  $('modelNote').textContent=t('Automatic narration runs here. First use downloads about 93 MB from jsDelivr and Hugging Face. Captions and images stay on this device.','自動旁白在此瀏覽器合成。首次使用從 jsDelivr 和 Hugging Face 下載約 93 MB，文字與圖片留在本機。')
+ const format=$('packFormat')
+ $('formatLabel').textContent=t('Video format','影片格式')
+ const supported=globalThis.MediaRecorder?.isTypeSupported('video/mp4;codecs=avc1.42001f,mp4a.40.2')
+ format.options[1].disabled=!supported
+ if(!format.dataset.initialized){
+   if(supported&&offline&&location.hostname==='eliot5566.github.io')format.value='mp4'
+   format.dataset.initialized='1'
+ }
+ format.onchange=()=>reader.onchange()
  reader.onchange=()=>{
    $('pack').textContent=reader.value==='off'?t('Download guide + GIF + video','一次下載教學、GIF 和影片'):t('Generate guide + GIF + narrated video','生成教學、GIF 和旁白影片')
    const auto=reader.value!=='off'
@@ -88,6 +123,8 @@ function setupStart(){
    $('voice').hidden=auto
    $('audioTitle').hidden=auto
    $('packHint').textContent=auto?t('One ZIP with HTML, Markdown, GIF, subtitles and narrated WebM. Stay on this tab.','整包包含圖文教學、GIF、字幕與旁白 WebM。請留在此分頁，語音較長的步驟會自動延長。'):t('One ZIP with HTML, Markdown, GIF, subtitles and WebM. Stay on this tab. Without an audio file the video is silent.','一個 ZIP 包含 HTML、Markdown、GIF、字幕與 WebM。請留在此分頁。未選音檔時，影片沒有聲音。')
+   if(format.value==='mp4')$('packHint').textContent=$('packHint').textContent.replace('WebM','MP4')
+   if(!supported)$('packHint').textContent+=t(' This browser lacks H.264 + AAC recording.',' 此瀏覽器不支援 H.264 加 AAC 錄製。')
  }
  reader.onchange()
  $('audioTitle').textContent=t('Optional narration file','選用旁白音檔')
@@ -161,10 +198,30 @@ async function show(print){
 }
 $('preview').onclick=()=>show(false)
 $('print').onclick=()=>show(true)
+function handbook(){
+ const zh=chinese()
+ const title=esc(guide.title)
+ const index=guide.steps.map((step,i)=>`<li><a href="#step-${i+1}">${esc(step.text)}</a></li>`).join('')
+ const steps=guide.steps.map((step,i)=>`<section id="step-${i+1}">
+ <small>${String(i+1).padStart(2,'0')} / ${guide.steps.length}</small><h2>${esc(step.text)}</h2>
+ ${step.src?'<img loading="lazy" src="images/step-'+(i+1)+'.jpg" alt="'+(zh?'步驟':'Step ')+(i+1)+'">':''}
+ <a href="#contents">${zh?'回到目錄':'Back to contents'} ↑</a></section>`).join('')
+ return `<!doctype html><html lang="${zh?'zh-Hant':'en'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>${title}</title><style>
+ *{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#18223c;font:17px/1.6 system-ui;overflow-wrap:anywhere}
+ main{margin:auto;max-width:960px;padding:4vw}header{padding:34px;background:#1e2444;color:#fff;border-radius:18px}h1,h2{line-height:1.3;margin:.5em 0}
+ nav,section{background:white;padding:clamp(18px,4vw,40px);margin-top:22px;border:1px solid #e0e4ed;border-radius:16px}
+ small{color:#5441b4;letter-spacing:2px;font-weight:700}header small{color:#a8f6dc}
+ a{color:#48379e;text-underline-offset:4px}li{padding:.3em}img{display:block;max-width:100%;margin:20px auto;border:1px solid #dde0ed;border-radius:8px}
+ @media print{body{background:white}main,section,header{padding:0;color:black;background:white;border:0}section{break-before:page}section a{display:none}img{max-height:75vh}a{color:inherit}}
+ </style><main><header><small>SHOWME · ${guide.steps.length} ${zh?'步':'STEPS'}</small><h1>${title}</h1></header>
+ <nav id="contents"><h2>${zh?'操作目錄':'Contents'}</h2><ol>${index}</ol></nav>${steps}</main></html>`
+}
+
 function guideFiles(){
  const md=s=>esc(s.replace(/\s+/g,' ')).replace(/([\\`*_{}\[\]()#+.!|~-])/g,'\\$1')
  let readme='# '+md(guide.title)+'\n'
- const files={'guide.html':fflate.strToU8(slides())}
+ const files={'guide.html':fflate.strToU8(slides()),'handbook.html':fflate.strToU8(handbook())}
  guide.steps.forEach((s,i)=>{
    readme+='\n## '+(i+1)+'. '+md(s.text)+'\n'
    if(!s.src)return

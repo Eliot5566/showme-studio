@@ -31,3 +31,9 @@ article:focus-within{outline:2px solid var(--accent)}article .nextStep{margin-le
 .scanMark{position:absolute;outline:3px solid #ed6700;pointer-events:none;background:#ffb43225}
 .scanResults{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .scanResults p{width:100%;margin:4px 0}.scanResults select{max-width:100%}.scanResults button{border-color:var(--line);background:var(--paper)}
+#flowScan,#applyFlow{background:#5140d6;color:white}
+#flowReview{max-width:740px;max-height:90vh}
+#flowReview .row{position:sticky;top:0;background:var(--paper);z-index:2;padding:8px 0;justify-content:space-between}
+#flowReview section{border-top:1px solid var(--line);padding:18px 0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#flowReview input:not([type=checkbox]){display:block;width:100%;margin-top:6px}
+#flowReview section button{white-space:normal;overflow-wrap:anywhere;text-align:left;color:var(--accent)}

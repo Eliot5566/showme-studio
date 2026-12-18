@@ -179,7 +179,7 @@ async function run(mode,pack){
          stream.addTrack(dest.stream.getAudioTracks()[0])
          pack.source=source
        }
-       recorder=rec=new MediaRecorder(stream,{mimeType:mode==='mp4'?mp4Type:(pack?.sound?'video/webm;codecs=vp8,opus':'video/webm;codecs=vp8'),videoBitsPerSecond:4500000})
+       recorder=rec=new MediaRecorder(stream,{mimeType:mode==='mp4'?(pack?.sound?mp4Type+',mp4a.40.2':mp4Type):(pack?.sound?'video/webm;codecs=vp8,opus':'video/webm;codecs=vp8'),videoBitsPerSecond:4500000})
        const chunks=[]
        done=new Promise(resolve=>{recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/'+mode}))})
        recorder.ondataavailable=e=>{chunks.push(e.data);encoded+=e.data.size}
@@ -307,12 +307,17 @@ async function prepare(all){
    const files=guideFiles()
    const stamp=n=>new Date(n*1000).toISOString().slice(11,23).replace('.',',')
    files['captions.srt']=fflate.strToU8(shots.map((s,i)=>[i+1,stamp(s.start)+' --> '+stamp(s.start+s.span),s.text.replace(/\s+/g,' '),''].join('\n')).join('\n'))
-   for(const mode of ['webm','gif']){
+   for(const mode of [$('packFormat').value,'gif']){
      const expected=token+1
      const blob=await run(mode,pack)
      if(!blob||token!==expected)return
      files['showme.'+mode]=new Uint8Array(await blob.arrayBuffer())
      if(token!==expected)return
+     if(mode==='mp4'&&pack.sound){
+       const bytes=files['showme.mp4']
+       const has=tag=>bytes.some((v,i)=>v===tag.charCodeAt(0)&&bytes[i+1]===tag.charCodeAt(1)&&bytes[i+2]===tag.charCodeAt(2)&&bytes[i+3]===tag.charCodeAt(3))
+       if(!has('mp4a')||!has('avc1'))throw Error(chinese()?'MP4 編碼不完整，請改選 WebM。':'Incomplete MP4. Try WebM.')
+     }
    }
    save(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}),'zip')
    info.textContent=chinese()?'已要求下載 showme.zip，請確認下載完成。':'Check your downloads for showme.zip.'
