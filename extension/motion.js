@@ -221,6 +221,50 @@ async function run(mode,pack){
 }
 $('movie').onclick=()=>prepare(false)
 $('pack').onclick=()=>prepare(true)
+let speechJob
+function narrate(ready,lang,pack){
+ const zh=chinese()
+ const texts=ready.map(step=>step.text.trim())
+ const bad=texts.findIndex(s=>!s||s.length>110)
+ if(bad>=0)throw Error(zh?'請將第 '+(bad+1)+' 步改為 1 至 110 字。':'Use 1–110 characters in step '+(bad+1))
+ return new Promise((resolve,reject)=>{
+   const worker=new Worker('voice-worker.js')
+   const fail=zh?'語音載入失敗，可改用無聲或自己的音檔。':'Voice unavailable. Choose silent or your own audio.'
+   const timer=setTimeout(()=>finish(Error(fail)),240000)
+   function finish(err){
+     clearTimeout(timer)
+     worker.terminate()
+     if(speechJob===cancel)speechJob=null
+     if(err)reject(err)
+     else resolve()
+   }
+   const cancel=()=>finish(Error('Cancelled'))
+   speechJob=cancel
+   worker.onerror=()=>finish(Error(fail))
+   worker.onmessage=({data})=>{
+     if(data.error)return finish(Error(fail+' '+data.error))
+     if(data.loaded)info.textContent=(zh?'準備語音資源 ':'Loading voice ')+data.loaded+'/6'
+     if(data.step)info.textContent=(zh?'合成旁白 ':'Narrating ')+data.step+'/'+texts.length
+     if(!data.clips)return
+     try{
+       const rate=22050
+       let total=0
+       const offsets=data.clips.map((clip,i)=>{
+         const item=ready[i],start=total
+         item.duration=Math.max(item.duration||Number($('speed').value),Math.ceil(clip.length/rate+.45))
+         total+=item.duration
+         return start*rate+Math.round(.12*rate)
+       })
+       if(total>125)throw Error(zh?'旁白超過 125 秒，請縮短文字或分成兩份。':'Shorten the narration to 125 seconds.')
+       pack.sound=pack.audio.createBuffer(1,total*rate,rate)
+       data.clips.forEach((clip,i)=>pack.sound.copyToChannel(clip,0,offsets[i]))
+       finish()
+     }catch(e){finish(e)}
+   }
+   info.textContent=zh?'正在下載或讀取本機語音模型…':'Loading voice model…'
+   worker.postMessage({texts,lang})
+ })
+}
 async function prepare(all){
  if(modal.open)return
  const pack=all?{}:null
@@ -228,7 +272,11 @@ async function prepare(all){
  modal.showModal();busy(true);info.textContent=tr('Preparing…')
  const id=++token
  try{
-   if(all&&$('voice').files.length){
+   const auto=all&&!$('speechOptions').hidden&&$('reader').value!=='off'
+   if(auto){
+     pack.audio=new AudioContext()
+     await pack.audio.resume()
+   }else if(all&&$('voice').files.length){
      const file=$('voice').files[0]
      if(file.size>25000000)throw Error(chinese()?'旁白音檔上限 25 MB':'Audio limit: 25 MB')
      pack.audio=new AudioContext()
@@ -246,6 +294,9 @@ async function prepare(all){
      }
      ready.push({img,text,x,y,duration,effect})
    }
+   if(token!==id)return
+   if(token!==id)return
+   if(auto)await narrate(ready,$('reader').value,pack)
    if(token!==id)return
    shots=ready
    if(!all)return run('preview')
@@ -275,7 +326,7 @@ for(const setting of ['ratio','frame'])$(setting).onchange=()=>run('preview')
 for(const mode of ['gif','webm','mp4'])$(mode).onclick=()=>run(mode)
 $('closeFilm').onclick=()=>modal.close()
 modal.onclose=()=>{
- token++;shots=[]
+ token++;speechJob?.();shots=[]
  if(rec?.state==='recording')rec.stop()
  film.width=1
 }

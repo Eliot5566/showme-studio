@@ -29,6 +29,12 @@ Choose **Use my screenshots** to replace the untouched sample, or **Try the exam
 
 The text review hint checks common email, Taiwan mobile and password patterns in the title and captions. It does not scan images or redact anything. Always review the actual files.
 
+### Narrate in the browser
+
+[Try English narration](https://eliot5566.github.io/showme-studio/Studio.html?narrate=en) · [試做中文旁白影片](https://eliot5566.github.io/showme-studio/Studio.html?lang=zh-TW&narrate=zh)
+
+On the hosted editor, choose a language under Video narration, review each step and click Generate guide + GIF + narrated video. The first export fetches about 93 MB of verified voice assets from jsDelivr and Hugging Face. Text and images stay local. Narration follows your captions and extends the timeline as needed. Use the combined ZIP, not the individual silent movie controls. [Voice models and privacy](https://eliot5566.github.io/showme-studio/voice-info.html).
+
 ### Windows narration preview (current source checkout)
 
 Install Node.js 22, PowerShell 7 with System.Speech and a Windows desktop voice for en-US or zh-TW. Run npm ci and npm run browser. Review your saved draft locally, then run:

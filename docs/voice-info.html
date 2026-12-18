@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShowMe Studio · 語音與隱私</title>
+<style>body{max-width:700px;margin:6vh auto;padding:0 24px;font:17px/1.7 system-ui;color:#201f33;background:#faf9ff}a{color:#5135bb}h1,h2{line-height:1.3}section{background:white;padding:16px 24px;border-radius:16px;margin:24px 0}</style>
+<a href="Studio.html?lang=zh-TW">ShowMe Studio</a>
+<h1>自動旁白如何運作？</h1>
+<p>只在官方線上編輯器開啟。選擇影片旁白語言，再按「生成教學、GIF 和旁白影片」。請用與文字相符的語言，系統不會翻譯。每步限 1 至 110 字，語音太長請拆成兩步，合計最多 125 秒。建議先用桌面版 Chrome 試兩三步。</p>
+<section><h2>哪些資料會離開電腦？</h2>
+<p>選擇自動朗讀並開始匯出後，瀏覽器會從 jsDelivr 和 Hugging Face 下載固定的引擎與模型檔。服務供應商可見一般網路請求資訊，例如 IP 位址和選擇的模型。ShowMe 不傳送你的標題、步驟、圖片或合成音訊。瀏覽器驗證 SHA-256 後使用本機運算。</p>
+<p>首次約 93 MB，第二種語言另約 63 MB。模型與引擎可緩存在網站儲存空間。想移除時，請先下載草稿，再清除 eliot5566.github.io 的網站資料，這會一併清除此網域其他頁面的本機設定。若網路受限，請關閉動畫工作室並改用無聲或自備音檔。</p></section>
+<h2>分享前請聽一次</h2>
+<p>專有名詞、數字、混合語言可能念錯。中文 Huayan 模型卡標示訓練資料授權未知。需要明確商業使用權時，建議使用自己錄製或已取得授權的音檔。</p>
+<section lang="en"><h2>Browser narration and privacy</h2>
+<p>Choose the language of your captions. There is no translation. Use 1–110 characters per step and up to 125 seconds total. Exporting with a voice downloads about 93 MB from jsDelivr and Hugging Face on first use. These providers can see normal request metadata such as IP and model. The browser verifies and caches the assets. Your text, images and audio stay on your device.</p>
+<p>Check pronunciation before sharing. The Huayan model card lists the dataset license as unknown. Use your own cleared recording when commercial rights must be established. Save drafts before clearing site storage for this origin.</p></section>
+<h2>Models &amp; software</h2>
+<ul><li><a href="https://huggingface.co/rhasspy/piper-voices/blob/main/zh/zh_CN/huayan/medium/MODEL_CARD">Huayan medium · Mandarin</a></li>
+<li><a href="https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD">LJ Speech medium · English</a></li>
+<li><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web 1.18.0</a> · <a href="https://github.com/Mintplex-Labs/piper-tts-web">Piper TTS Web 1.0.5</a> · <a href="https://www.npmjs.com/package/@diffusionstudio/piper-wasm">Piper WASM 1.0.0</a></li></ul></html>

@@ -7,3 +7,6 @@
 CLI 與 MCP 會在磁碟保留流程、草稿及產物。操作會真的點擊指定網站，請只使用可信任且可重設的本機站點。MCP 的預覽會送到所連線的用戶端。使用遠端模型前應了解該用戶端的資料政策。安裝相依套件及測試瀏覽器需要連網。
 
 若發現敏感問題，請勿在公開議題附上原始資料。請透過 [GitHub 私密通報](https://github.com/Eliot5566/showme-studio/security/advisories/new) 聯絡維護者。官網由 GitHub Pages 提供。從網站開啟編輯器時，瀏覽器會向主機下載頁面。若希望完全離線，可先下載 Studio.html。
+
+## 官網選用自動旁白
+選擇語音並使用整包匯出，首次會從 jsDelivr 和 Hugging Face 下載約 93 MB 的語音引擎與模型。請求包含一般網路資訊與所選模型。瀏覽器驗證檔案並快取，文字、圖像和合成語音留在本機。離線單檔版及 Chrome 擴充功能不載入這些模型。詳見 [語音與隱私](https://eliot5566.github.io/showme-studio/voice-info.html)。

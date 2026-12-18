@@ -67,7 +67,26 @@ function setupStart(){
  }
  $('recordHint').textContent=t('Want to record clicks? Use the Chrome extension. This editor starts with screenshots.','想自動記錄滑鼠操作？請先安裝 Chrome 擴充功能。這裡可直接用截圖製作。')
  $('pack').textContent=t('Download guide + GIF + video','一次下載教學、GIF 和影片')
- $('packHint').textContent=t('One ZIP with HTML, Markdown, GIF, subtitles and WebM. Stay on this tab. Without an audio file the video is silent.','一個 ZIP 包含 HTML、Markdown、GIF、字幕與 WebM。請留在此分頁。未選音檔時，影片沒有聲音。')
+ const reader=$('reader')
+ $('speechOptions').hidden=!(offline&&location.hostname==='eliot5566.github.io'&&window.Worker&&window.AudioContext)
+ $('readerTitle').textContent=t('Video narration','影片旁白')
+ if(!reader.dataset.initialized){
+   const preset=new URLSearchParams(location.search).get('narrate')
+   if(!$('speechOptions').hidden&&['zh','en'].includes(preset))reader.value=preset
+   reader.dataset.initialized='1'
+ }
+ const choices=[t('Silent or use my audio','無聲或使用自己的音檔'),t('Read captions · Mandarin','自動朗讀步驟 · 中文'),t('Read captions · English','自動朗讀步驟 · 英文')]
+ choices.forEach((label,i)=>reader.options[i].textContent=label)
+ $('modelNote').textContent=t('Automatic narration runs here. First use downloads about 93 MB from jsDelivr and Hugging Face. Captions and images stay on this device.','自動旁白在此瀏覽器合成。首次使用從 jsDelivr 和 Hugging Face 下載約 93 MB，文字與圖片留在本機。')
+ reader.onchange=()=>{
+   $('pack').textContent=reader.value==='off'?t('Download guide + GIF + video','一次下載教學、GIF 和影片'):t('Generate guide + GIF + narrated video','生成教學、GIF 和旁白影片')
+   const auto=reader.value!=='off'
+   $('voice').disabled=auto
+   $('voice').hidden=auto
+   $('audioTitle').hidden=auto
+   $('packHint').textContent=auto?t('One ZIP with HTML, Markdown, GIF, subtitles and narrated WebM. Stay on this tab.','整包包含圖文教學、GIF、字幕與旁白 WebM。請留在此分頁，語音較長的步驟會自動延長。'):t('One ZIP with HTML, Markdown, GIF, subtitles and WebM. Stay on this tab. Without an audio file the video is silent.','一個 ZIP 包含 HTML、Markdown、GIF、字幕與 WebM。請留在此分頁。未選音檔時，影片沒有聲音。')
+ }
+ reader.onchange()
  $('audioTitle').textContent=t('Optional narration file','選用旁白音檔')
 }
 function focusStep(i){
