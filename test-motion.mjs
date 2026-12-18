@@ -19,7 +19,19 @@ for(const [ratio,w,h] of [['tall',720,1280],['wide',1280,720],['square',960,960]
  await p.waitForTimeout(1050)
  await p.locator('#film').screenshot({path:dir+'/'+ratio+'.png'})
  for(const format of ['mp4','gif',...(ratio==='square'?['webm']:[])]){
+ if(ratio==='tall'&&format==='mp4')await p.evaluate(()=>{
+   const original=MediaRecorder.prototype.start
+   window.recordings=0
+   MediaRecorder.prototype.start=function(...args){
+     original.apply(this,args)
+     if(++window.recordings===1)setTimeout(()=>{
+       const until=performance.now()+750
+       while(performance.now()<until){}
+     },200)
+   }
+ })
  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#'+format).click()])
+ if(ratio==='tall'&&format==='mp4')assert.equal(await p.evaluate(()=>window.recordings),2)
  const file=path.resolve(dir,ratio+'.'+format)
  await d.saveAs(file)
  const bytes=await fs.readFile(file)

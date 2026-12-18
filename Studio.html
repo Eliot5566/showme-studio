@@ -218,48 +218,74 @@ async function run(mode,pack){
      if(pack)return gifBlob
      save(gifBlob,'gif')
    }else{
-     let done,encoded=0
-     at(0)
-     if(video){
-       stream=film.captureStream(mode==='webm'?0:30)
-       if(pack?.sound){
-         const dest=pack.audio.createMediaStreamDestination()
-         const source=pack.audio.createBufferSource()
-         source.buffer=pack.sound;source.connect(dest)
-         stream.addTrack(dest.stream.getAudioTracks()[0])
-         pack.source=source
-       }
-       recorder=rec=new MediaRecorder(stream,{mimeType:mode==='mp4'?(pack?.sound?mp4Type+',mp4a.40.2':mp4Type):(pack?.sound?'video/webm;codecs=vp8,opus':'video/webm;codecs=vp8'),videoBitsPerSecond:4500000})
-       const chunks=[]
-       done=new Promise(resolve=>{recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/'+mode}))})
-       recorder.ondataavailable=e=>{chunks.push(e.data);encoded+=e.data.size}
-       recorder.onerror=()=>{if(id===token){token++;busy(false);info.textContent=tr('Encoding failed. Try WebM or GIF.')}}
-       if(mode==='webm')recorder.start(500)
-       else recorder.start()
-       pack?.source?.start()
-     }
-     const start=performance.now()
-     while(id===token){
-       const elapsed=(performance.now()-start)/1000
-       at(Math.min(elapsed,length));if(video)stream.getVideoTracks()[0].requestFrame?.()
-       info.textContent=(video?tr('Recording · keep this tab visible · '):tr('Preview · '))+elapsed.toFixed(1)+' / '+length+'s'
-       if(elapsed>=length)break
-       await delay(32)
-     }
-     if(id!==token)return
-     if(video){
-       if(mode==='webm'){
-         for(let i=0;i<40&&encoded<512&&id===token;i++){
-           at(length);stream.getVideoTracks()[0].requestFrame?.();await delay(50)
+     // A long main-thread stall can skip the very action being taught.
+     for(let attempt=0;attempt<2;attempt++){
+       let done,encoded=0,previousTime=0,stalled=false
+       at(0)
+       if(video){
+         stream=film.captureStream(mode==='webm'?0:30)
+         if(pack?.sound){
+           const dest=pack.audio.createMediaStreamDestination()
+           const source=pack.audio.createBufferSource()
+           source.buffer=pack.sound;source.connect(dest)
+           stream.addTrack(dest.stream.getAudioTracks()[0])
+           pack.source=source
          }
+         recorder=rec=new MediaRecorder(stream,{mimeType:mode==='mp4'?(pack?.sound?mp4Type+',mp4a.40.2':mp4Type):(pack?.sound?'video/webm;codecs=vp8,opus':'video/webm;codecs=vp8'),videoBitsPerSecond:4500000})
+         if(mode==='mp4'&&pack?.sound&&!attempt){
+           // A cold AAC encoder can drop the first seconds of video. Prime it
+           // with the opening frame and silence before playing the actual track.
+           info.textContent=chinese()?'準備影音編碼器…':'Preparing audio and video…'
+           const warm=new MediaRecorder(stream,{mimeType:mp4Type+',mp4a.40.2'})
+           warm.start()
+           for(let n=0;n<40&&id===token;n++){at(0);await delay(100)}
+           if(warm.state!=='inactive')warm.stop()
+           if(id!==token)return
+         }
+         const chunks=[]
+         done=new Promise(resolve=>{recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/'+mode}))})
+         recorder.ondataavailable=e=>{chunks.push(e.data);encoded+=e.data.size}
+         recorder.onerror=()=>{if(id===token){token++;busy(false);info.textContent=tr('Encoding failed. Try WebM or GIF.')}}
+         if(mode==='webm')recorder.start(500)
+         else recorder.start()
+         pack?.source?.start()
+       }
+       const start=performance.now()
+       while(id===token){
+         const elapsed=(performance.now()-start)/1000
+         if(video&&elapsed-previousTime>.6){stalled=true;break}
+         previousTime=elapsed
+         at(Math.min(elapsed,length));if(video)stream.getVideoTracks()[0].requestFrame?.()
+         info.textContent=(video?tr('Recording · keep this tab visible · '):tr('Preview · '))+elapsed.toFixed(1)+' / '+length+'s'
+         if(elapsed>=length)break
+         await delay(32)
        }
        if(id!==token)return
-       recorder.stop()
-       const blob=await done
-       if(id!==token)return
-       if(blob.size<512)throw Error(tr('No video frames. Try GIF.'))
-       if(pack)return blob
-       save(blob,mode)
+       if(video){
+         if(stalled){
+           recorder.stop()
+           pack?.source?.stop()
+           stream.getTracks().forEach(track=>track.stop())
+           await done
+           if(id!==token)return
+           if(attempt)throw Error(chinese()?'錄影中斷，請保持分頁在前景並重試。':'Recording stalled. Keep the tab visible and retry.')
+           info.textContent=chinese()?'畫面停頓，正在重新錄製…':'Frame delay detected. Recording again…'
+           continue
+         }
+         if(mode==='webm'){
+           for(let i=0;i<40&&encoded<512&&id===token;i++){
+             at(length);stream.getVideoTracks()[0].requestFrame?.();await delay(50)
+           }
+         }
+         if(id!==token)return
+         recorder.stop()
+         const blob=await done
+         if(id!==token)return
+         if(blob.size<512)throw Error(tr('No video frames. Try GIF.'))
+         if(pack)return blob
+         save(blob,mode)
+       }
+       break
      }
    }
    info.textContent=(mode==='preview'?tr('Preview complete'):tr('Download requested'))+' · '+length+'s'
@@ -344,7 +370,6 @@ async function prepare(all){
      }
      ready.push({img,text,x,y,duration,effect})
    }
-   if(token!==id)return
    if(token!==id)return
    if(auto)await narrate(ready,$('reader').value,pack)
    if(token!==id)return
