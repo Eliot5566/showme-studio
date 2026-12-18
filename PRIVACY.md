@@ -10,3 +10,6 @@ CLI 與 MCP 會在磁碟保留流程、草稿及產物。操作會真的點擊�
 
 ## 官網選用自動旁白
 選擇語音並使用整包匯出，首次會從 jsDelivr 和 Hugging Face 下載約 93 MB 的語音引擎與模型。請求包含一般網路資訊與所選模型。瀏覽器驗證檔案並快取，文字、圖像和合成語音留在本機。離線單檔版及 Chrome 擴充功能不載入這些模型。詳見 [語音與隱私](https://eliot5566.github.io/showme-studio/voice-info.html)。
+
+## 官網截圖掃描
+首次選用時從 jsDelivr 下載約 9 MB 的 [Tesseract.js](https://github.com/naptha/tesseract.js)、核心與英繁辨識模型。供應商可見一般請求資訊。圖片在本機辨識，掃描結果不另存或傳送。套用的說明和遮罩會寫入目前編輯內容。文字辨識與規則可能漏掉個資，匯出前須人工檢查。

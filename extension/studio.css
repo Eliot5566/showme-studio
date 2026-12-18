@@ -28,3 +28,6 @@ article:focus-within{outline:2px solid var(--accent)}article .nextStep{margin-le
 @media(max-width:560px){#startHere h2{font-size:21px}.startActions button{padding:9px}#startHere:not([hidden]){padding:16px}.startActions{gap:5px}}
 
 #startHere #recordHint{font-size:13px;margin-top:4px}#risk{padding:12px;color:#783400;background:#ffedd2;border-radius:10px}
+.scanMark{position:absolute;outline:3px solid #ed6700;pointer-events:none;background:#ffb43225}
+.scanResults{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scanResults p{width:100%;margin:4px 0}.scanResults select{max-width:100%}.scanResults button{border-color:var(--line);background:var(--paper)}

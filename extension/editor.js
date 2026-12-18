@@ -30,7 +30,9 @@ function gate(){
  $('exportHelp').textContent=empty?(zh?'先加入圖片或文字。':'Add an image or text first.'):$('check').checked?(zh?'只要 GIF？按「動畫工作室」，再按 GIF。':'For a GIF only, open Motion studio and choose GIF.'):(zh?'請先逐步檢查，再勾選上方方框來啟用下載。':'Review each step, then tick the checkbox above to unlock downloads.')
  const risks=[guide.title,...guide.steps.map(s=>s.text)].map((s,i)=>/[\w.+-]+@[\w.-]+\.[a-z]{2,}|09\d{2}[- ]?\d{3}[- ]?\d{3}|(?:password|密碼|token)\s*[:=：]\s*\S/i.test(s)?(i|| (zh?'標題':'title')):null).filter(Boolean)
  $('risk').textContent=risks.length?(zh?'文字可能含個資或密碼，請檢查標題或步驟 ':'Possible private text. Check title or step ')+risks.join(', ')+(zh?'。此檢查不包含圖片。':' (images not scanned).'):''
- $('risk').hidden=!risks.length
+ const flagged=guide.steps.flatMap((step,i)=>step.src&&scanFlags.has(step)?[i+1]:[])
+ if(flagged.length)$('risk').textContent+=(zh?' 請複查截圖步驟 '+flagged.join('、')+'。橘框不會出現在匯出檔。':' Review image steps '+flagged.join(', ')+'. Outlines do not hide data in exports.')
+ $('risk').hidden=!risks.length&&!flagged.length
  draftButtons()
  $('pack').disabled=$('movie').disabled=$('zip').disabled=$('print').disabled=!$('check').checked||!guide.steps.length
 }
@@ -66,6 +68,7 @@ function setupStart(){
    }
  }
  $('recordHint').textContent=t('Want to record clicks? Use the Chrome extension. This editor starts with screenshots.','想自動記錄滑鼠操作？請先安裝 Chrome 擴充功能。這裡可直接用截圖製作。')
+ if(offline&&location.hostname==='eliot5566.github.io')$('recordHint').textContent+=t(' Use Scan image under a screenshot for caption suggestions and privacy checks.',' 圖片下方的「掃描截圖」可建議說明、標出疑似個資。')
  $('pack').textContent=t('Download guide + GIF + video','一次下載教學、GIF 和影片')
  const reader=$('reader')
  $('speechOptions').hidden=!(offline&&location.hostname==='eliot5566.github.io'&&window.Worker&&window.AudioContext)

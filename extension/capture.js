@@ -1,3 +1,4 @@
+const scanFlags=new WeakMap()
 let writes=Promise.resolve()
 function saveDraft(){
  if(offline){$('status').textContent=tr('Changes in memory only');return}
@@ -52,6 +53,41 @@ function toolsFor(el,s){
  const frame=document.createElement('div')
  frame.className='frame'
  img.replaceWith(frame);frame.append(img);img.draggable=false
+ if(offline&&location.hostname==='eliot5566.github.io'){
+   const zh=chinese()
+   const note=document.createElement('span')
+   note.setAttribute('role','status')
+   const report=text=>{note.textContent=text}
+   const scan=button(zh?'掃描截圖':'Scan image',async()=>{
+     if(el.querySelector('.scanResults')){el.querySelector('.scanResults').scrollIntoView({block:'center'});return}
+     if(!window.showMeScanConsent){
+       if(!confirm(zh?'首次從 jsDelivr 下載約 9 MB 繁中與英文辨識工具。圖片留在本機。結果可能遺漏，請自行核對。':'Download about 9 MB of English and Chinese OCR tools from jsDelivr? Images stay local. Check for missed text.'))return
+       window.showMeScanConsent=true
+     }
+     scan.disabled=true
+     scanFlags.set(s,true)
+     $('check').checked=false
+     gate()
+     const before=s.src
+     const valid=()=>el.isConnected&&s.src===before
+     report(zh?'辨識中…':'Reading image…')
+     try{
+       const {review}=await import('./scan.js')
+       await review({step:s,img,frame,el,valid,zh,report,dismiss:()=>{scanFlags.delete(s);gate()},commit:src=>{
+         scanFlags.delete(s);s.src=src
+         const i=guide.steps.indexOf(s)
+         draw()
+         $('list').children[i]?.scrollIntoView({block:'center'})
+       }})
+       if(valid()){
+         if(!el.querySelector('.scanMark'))scanFlags.delete(s)
+         $('check').checked=false;gate()
+       }
+     }catch{if(valid()){scanFlags.delete(s);gate()}report(zh?'辨識失敗，請改用手動遮罩。':'Scan failed. Use Mask area instead.')}
+     finally{scan.disabled=false}
+   })
+   bar.append(note)
+ }
  const toggle=button('Mask area',()=>{
    toggle.textContent=tr(frame.classList.toggle('masking')?'Drag to cover · Cancel':'Mask area')
  })
@@ -89,12 +125,10 @@ function toolsFor(el,s){
    ctx.fillStyle='#000'
    ctx.fillRect(Math.floor(x*c.width/r.width)-2,Math.floor(y*c.height/r.height)-2,
      Math.ceil(w*c.width/r.width)+5,Math.ceil(h*c.height/r.height)+5)
-   s.src=c.toDataURL('image/jpeg',.93)
+   scanFlags.delete(s);s.src=c.toDataURL('image/jpeg',.93)
    const top=frame.getBoundingClientRect().top
    draw()
    const next=$('list').children[guide.steps.indexOf(s)].querySelector('img')
    next.onload=()=>window.scrollBy(0,next.getBoundingClientRect().top-top)
  }
 }
-
-

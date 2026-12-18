@@ -29,6 +29,12 @@ Choose **Use my screenshots** to replace the untouched sample, or **Try the exam
 
 The text review hint checks common email, Taiwan mobile and password patterns in the title and captions. It does not scan images or redact anything. Always review the actual files.
 
+### Suggest captions and mask private lines
+
+In the hosted editor, choose **Scan image** under a screenshot. The first scan fetches about 9 MB of verified Tesseract.js assets from jsDelivr. Recognition runs locally in English and Traditional Chinese. Suggestions use recognized labels and recorded click coordinates when present. Choose a suggestion and confirm to replace a caption.
+
+Orange outlines flag possible matches such as emails, Taiwan phone numbers or password labels. They are **not** redactions. Check the whole screenshot, then use **Mask outlined lines** to permanently cover those rows in the current step or use manual masking. OCR can miss text and flag unrelated rows. Previous exports remain unchanged.
+
 ### Narrate in the browser
 
 [Try English narration](https://eliot5566.github.io/showme-studio/Studio.html?narrate=en) · [試做中文旁白影片](https://eliot5566.github.io/showme-studio/Studio.html?lang=zh-TW&narrate=zh)

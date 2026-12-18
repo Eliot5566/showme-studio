@@ -1,0 +1,52 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {unzipSync} from 'fflate'
+if(!process.argv.includes('--download-model'))throw Error('Use --download-model to run this network test')
+const b=await chromium.launch({channel:'chromium'})
+try{
+ const p=await b.newPage({locale:'zh-TW'})
+ p.on('pageerror',e=>console.log(e.message))
+ p.on('dialog',d=>d.accept())
+ await p.context().route('**/*',r=>{
+   const u=new URL(r.request().url());assert(!u.href.includes('example.com'))
+   assert.equal(r.request().method(),'GET')
+   assert(['eliot5566.github.io','cdn.jsdelivr.net'].includes(u.hostname))
+   if(process.argv.includes('--local')&&u.hostname==='eliot5566.github.io')return r.fulfill({path:'docs/'+u.pathname.split('/').at(-1)})
+   return r.continue()
+ })
+ await p.goto('https://eliot5566.github.io/showme-studio/Studio.html?blank=1&lang=zh-TW')
+ const png=await p.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=800;c.height=400
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,800,400);ctx.fillStyle='#111';ctx.font='34px Arial'
+   ;['Download Invoice','alex@example.com','0912-345-678','確認下載'].forEach((s,i)=>ctx.fillText(s,60,70+85*i))
+   return c.toDataURL().split(',')[1]
+ })
+ await p.locator('#images').setInputFiles({name:'demo.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+ await p.locator('#check').check()
+ await p.getByText('掃描截圖',{exact:true}).click()
+ await p.locator('.scanResults').waitFor({timeout:60000})
+ assert.equal(await p.locator('.scanMark').count(),2)
+ assert(!await p.locator('#check').isChecked())
+ assert(await p.locator('#risk').isVisible())
+ const options=await p.locator('.scanResults option').allTextContents()
+ console.log(options)
+ assert(options.some(v=>v.includes('Download Invoice')))
+ assert(!options.some(v=>v.includes('@')||v.includes('0912')))
+ await p.getByText('套用說明',{exact:true}).click()
+ await p.getByText('遮蔽標示的整行',{exact:true}).click()
+ assert.equal(await p.locator('.scanMark').count(),0)
+ assert(!await p.locator('#risk').isVisible())
+ await p.locator('#check').check()
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#zip').click()])
+ const files=unzipSync(fs.readFileSync(await d.path()))
+ const rgb=await p.evaluate(async base64=>{
+   const img=new Image();img.src='data:image/jpeg;base64,'+base64;await img.decode()
+   const c=document.createElement('canvas');c.width=800;c.height=400
+   const ctx=c.getContext('2d');ctx.drawImage(img,0,0)
+   return [145,225,360].map(y=>ctx.getImageData(100,y,1,1).data[0])
+ },Buffer.from(files['images/step-1.jpg']).toString('base64'))
+ console.log(rgb)
+ assert(rgb[0]<8&&rgb[1]<8&&rgb[2]>242)
+ console.log('PASS')
+}finally{await b.close()}
