@@ -33,6 +33,10 @@ async function readDraft(file){
    if(!item||typeof item.text!=='string'||typeof item.src!=='string')invalid()
    const {src,text,x,y}=item
    const step={src,text}
+   if(item.script!==undefined){
+     if(typeof item.script!=='string'||item.script.length>110)invalid()
+     if(item.script.trim())step.script=item.script
+   }
    if(item.duration!==undefined){
      if(![1,2,3,4,5].includes(item.duration))invalid()
      step.duration=item.duration

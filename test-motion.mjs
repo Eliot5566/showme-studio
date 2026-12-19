@@ -15,6 +15,7 @@ await p.goto(pathToFileURL('Studio.html').href)
 await p.locator('#check').check()
 await p.locator('#movie').click()
 for(const [ratio,w,h] of [['tall',720,1280],['wide',1280,720],['square',960,960]]){
+ await p.selectOption('#look',ratio==='tall'?'paper':ratio==='wide'?'night':'classic',{force:true})
  await p.locator('#ratio').selectOption(ratio)
  await p.waitForTimeout(1050)
  await p.locator('#film').screenshot({path:dir+'/'+ratio+'.png'})

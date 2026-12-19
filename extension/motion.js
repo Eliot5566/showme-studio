@@ -51,10 +51,12 @@ function paint(time,progress){
  const bar=$('frame').value==='browser'?36:0
  const factor=film.width/W
  c.setTransform(factor,0,0,factor,0,0)
+ const look=$('look').value,night=look==='night',custom=look!=='classic'
+ const accent=night?'#57e1c4':'#2656ce'
  const grad=c.createLinearGradient(0,0,W,H)
  palette(guide.style).background.match(/#[a-f0-9]{6}/gi).forEach((v,j)=>grad.addColorStop(j,v))
- c.fillStyle=grad;c.fillRect(0,0,W,H)
- const ink=palette(guide.style).ink
+ c.fillStyle=custom?(night?'#101827':'#f4f6fa'):grad;c.fillRect(0,0,W,H)
+ const ink=custom?(night?'#f5f8ff':'#172235'):palette(guide.style).ink
  function label(value,size,cx,cy,width,align='center',rows=1){
    c.fillStyle=ink;c.font='bold '+size+'px system-ui';c.textAlign=align
    const chars=Array.from(value.slice(0,512))
@@ -66,8 +68,14 @@ function paint(time,progress){
    }
  }
  const pad=wide?52:36
- label(guide.title,tall?28:24,pad,wide?44:66,W-pad*2-125,'left')
- label((i+1)+' / '+shots.length,23,W-pad,wide?44:66,120,'right')
+ if(custom){
+   c.fillStyle=accent
+   c.fillRect(pad,wide?21:42,6,30)
+   c.fillStyle=night?'#20364a':'#dce7ff'
+   c.beginPath();c.roundRect(W-pad-118,wide?16:37,118,40,night?20:6);c.fill()
+ }
+ label(guide.title,tall?28:24,pad+(custom?20:0),wide?44:66,W-pad*2-155,'left')
+ label((i+1)+' / '+shots.length,23,W-pad-(custom?59:0),wide?44:66,custom?102:120,custom?'center':'right')
  const intro=effect==="still"||i===0?1:ease(t/.12)
  c.save()
  c.globalAlpha=.78+.22*intro
@@ -123,9 +131,19 @@ function paint(time,progress){
    panel((W-w)/2,middle+(bar-h)/2,w,h,bar,tall&&focus?1:1+(focus ? .32 : .07)*amount,false)
    if(tall&&focus)panel(pad,550,W-pad*2,389,0,1.85+.47*amount,true)
  }
- label(text,tall?44:wide?32:40,W/2,!img?H*.44:tall?1030:wide?648:795,W-2*pad,'center',tall?4:wide?2:3)
+ if(custom&&img){
+   const top=tall?963:wide?610:743
+   c.fillStyle=night?'#1b2b40':'#ffffff'
+   c.beginPath();c.roundRect(pad-12,top,W-2*pad+24,H-top-18,night?18:6);c.fill()
+   c.fillStyle=accent;c.fillRect(pad-4,top+14,5,H-top-46)
+ }
+ label(text,tall?44:wide?32:40,W/2,!img?H*.44:tall?1030:wide?648:795,W-2*pad-(custom?28:0),'center',tall?4:wide?2:3)
  c.restore()
- c.fillStyle=ink;c.fillRect(0,H-8,W*progress,8)
+ c.fillStyle=custom?accent:ink;c.fillRect(0,H-8,W*progress,8)
+ if(custom){
+   c.fillStyle=night?'#101827':'#f4f6fa'
+   for(const s of shots.slice(1))c.fillRect(W*s.start/Number($('seek').max)-2,H-8,4,8)
+ }
 }
 
 function save(blob,ext){
@@ -137,6 +155,51 @@ function busy(on){
  $('seek').disabled=on
  for(const btn of $('segments').children)btn.disabled=on
  for(const id of ['gif','webm','mp4','play','speed','ratio','frame'])$(id).disabled=on||(id==='mp4'&&!canMP4)
+}
+// Inspect MediaRecorder's fragmented MP4 output. Unknown layouts are left alone.
+function delayedVideo(buffer){
+ const data=new DataView(buffer)
+ const u=i=>data.getUint32(i)
+ function* boxes(from,to,type){
+   for(let p=from;p+8<=to;){
+     const size=u(p)
+     if(size<8||p+size>to)return
+     if(u(p+4)===type)yield [p+8,p+size]
+     p+=size
+   }
+ }
+ const root=[0,buffer.byteLength],tracks=new Map()
+ for(const movie of boxes(...root,0x6d6f6f76)){ // moov
+   for(const track of boxes(...movie,0x7472616b)){ // trak
+     const [header]=boxes(...track,0x746b6864) // tkhd
+     if(!header||header[1]-header[0]<24)continue
+     const id=u(header[0]+(data.getUint8(header[0])===1?20:12))
+     for(const media of boxes(...track,0x6d646961)){ // mdia
+       const [handler]=boxes(...media,0x68646c72),[clock]=boxes(...media,0x6d646864)
+       if(!handler||handler[1]-handler[0]<12||u(handler[0]+8)!==0x76696465)continue
+       if(clock&&clock[1]-clock[0]>=24)tracks.set(id,u(clock[0]+(data.getUint8(clock[0])===1?20:12)))
+     }
+   }
+ }
+ for(const fragment of boxes(...root,0x6d6f6f66)){ // moof
+   for(const track of boxes(...fragment,0x74726166)){ // traf
+     const [header]=boxes(...track,0x74666864)
+     if(!header||header[1]-header[0]<8)continue
+     const scale=tracks.get(u(header[0]+4))
+     if(!scale)continue
+     for(const [start,end] of boxes(...track,0x7472756e)){ // trun
+       if(end-start<8)continue
+       const flags=u(start)
+       if(!(flags&256))continue
+       const stride=4+4*[512,1024,2048].filter(bit=>flags&bit).length
+       let pos=start+8+(flags&1?4:0)+(flags&4?4:0)
+       for(let n=u(start+4);n&&pos+stride<=end;n--,pos+=stride){
+         if(u(pos)>scale*.5)return true
+       }
+     }
+   }
+ }
+ return false
 }
 async function run(mode,pack){
  const id=++token, gif=mode==='gif',video=mode==='webm'||mode==='mp4'
@@ -235,6 +298,15 @@ async function run(mode,pack){
          const blob=await done
          if(id!==token)return
          if(blob.size<512)throw Error(tr('No video frames. Try GIF.'))
+         if(mode==='mp4'&&pack?.sound){
+           const bytes=await blob.arrayBuffer()
+           if(id!==token)return
+           if(delayedVideo(bytes)){
+             if(attempt)throw Error(chinese()?'影片有明顯停頓，請關閉其他工作或改用 WebM。':'Video frames stalled. Close other tasks or choose WebM.')
+             info.textContent=chinese()?'偵測到影片停頓，正在重錄…':'Frame gap detected. Recording again…'
+             continue
+           }
+         }
          if(pack)return blob
          save(blob,mode)
        }
@@ -253,7 +325,7 @@ $('pack').onclick=()=>prepare(true)
 let speechJob
 function narrate(ready,lang,pack){
  const zh=chinese()
- const texts=ready.map(step=>step.text.trim())
+ const texts=ready.map(step=>(step.script||step.text).trim())
  const bad=texts.findIndex(s=>!s||s.length>110)
  if(bad>=0)throw Error(zh?'請將第 '+(bad+1)+' 步改為 1 至 110 字。':'Use 1–110 characters in step '+(bad+1))
  return new Promise((resolve,reject)=>{
@@ -313,7 +385,7 @@ async function prepare(all){
      pack.sound=await pack.audio.decodeAudioData(await file.arrayBuffer())
    }
    const ready=[]
-   for(const {src,text,x,y,duration,effect} of guide.steps){
+   for(const {src,text,x,y,duration,effect,script} of guide.steps){
      if(token!==id)return
      let img
      if(src){
@@ -321,7 +393,7 @@ async function prepare(all){
        if(!img||img.src!==src){img=new Image();img.src=src}
        await img.decode()
      }
-     ready.push({img,text,x,y,duration,effect})
+     ready.push({img,text,x,y,duration,effect,script:auto?script:undefined})
    }
    if(token!==id)return
    if(auto)await narrate(ready,$('reader').value,pack)
@@ -334,7 +406,7 @@ async function prepare(all){
    }
    const files=guideFiles()
    const stamp=n=>new Date(n*1000).toISOString().slice(11,23).replace('.',',')
-   files['captions.srt']=fflate.strToU8(shots.map((s,i)=>[i+1,stamp(s.start)+' --> '+stamp(s.start+s.span),s.text.replace(/\s+/g,' '),''].join('\n')).join('\n'))
+   files['captions.srt']=fflate.strToU8(shots.map((s,i)=>[i+1,stamp(s.start)+' --> '+stamp(s.start+s.span),(s.script||s.text).trim().replace(/\s+/g,' '),''].join('\n')).join('\n'))
    for(const mode of [$('packFormat').value,'gif']){
      const expected=token+1
      const blob=await run(mode,pack)

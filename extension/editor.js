@@ -28,7 +28,7 @@ function slides(){
 function gate(){
  const zh=chinese(),empty=!guide.steps.length
  $('exportHelp').textContent=empty?(zh?'先加入圖片或文字。':'Add an image or text first.'):$('check').checked?(zh?'只要 GIF？按「動畫工作室」，再按 GIF。':'For a GIF only, open Motion studio and choose GIF.'):(zh?'請先逐步檢查，再勾選上方方框來啟用下載。':'Review each step, then tick the checkbox above to unlock downloads.')
- const risks=[guide.title,...guide.steps.map(s=>s.text)].map((s,i)=>/[\w.+-]+@[\w.-]+\.[a-z]{2,}|09\d{2}[- ]?\d{3}[- ]?\d{3}|(?:password|密碼|token)\s*[:=：]\s*\S/i.test(s)?(i|| (zh?'標題':'title')):null).filter(Boolean)
+ const risks=[guide.title,...guide.steps.map(s=>s.text+' '+(s.script||''))].map((s,i)=>/[\w.+-]+@[\w.-]+\.[a-z]{2,}|09\d{2}[- ]?\d{3}[- ]?\d{3}|(?:password|密碼|token)\s*[:=：]\s*\S/i.test(s)?(i|| (zh?'標題':'title')):null).filter(Boolean)
  $('risk').textContent=risks.length?(zh?'文字可能含個資或密碼，請檢查標題或步驟 ':'Possible private text. Check title or step ')+risks.join(', ')+(zh?'。此檢查不包含圖片。':' (images not scanned).'):''
  const flagged=guide.steps.flatMap((step,i)=>step.src&&scanFlags.has(step)?[i+1]:[])
  if(flagged.length)$('risk').textContent+=(zh?' 請複查截圖步驟 '+flagged.join('、')+'。橘框不會出現在匯出檔。':' Review image steps '+flagged.join(', ')+'. Outlines do not hide data in exports.')
@@ -70,8 +70,9 @@ function setupStart(){
      const valid=()=>original===guide&&inputs.length===guide.steps.length&&inputs.every(({step,src},i)=>step===guide.steps[i]&&src===step.src)
      try{
        const {flow}=await import('./scan.js')
-       if(valid())await flow(inputs,chinese(),valid,(items,apply)=>{
+       if(valid())await flow(inputs,chinese(),valid,(items,apply,title)=>{
          if(!valid())return
+         if(apply&&title)guide.title=title
          for(const r of items){
            if(r.hits.length&&!r.masked)scanFlags.set(r.step,true)
            if(!apply)continue
@@ -100,6 +101,10 @@ function setupStart(){
  $('recordHint').textContent=t('Want to record clicks? Use the Chrome extension. This editor starts with screenshots.','想自動記錄滑鼠操作？請先安裝 Chrome 擴充功能。這裡可直接用截圖製作。')
  if(offline&&location.hostname==='eliot5566.github.io')$('recordHint').textContent+=t(' Use Scan image under a screenshot for caption suggestions and privacy checks.',' 圖片下方的「掃描截圖」可建議說明、標出疑似個資。')
  $('pack').textContent=t('Download guide + GIF + video','一次下載教學、GIF 和影片')
+ $('trial').hidden=!(offline&&location.hostname==='eliot5566.github.io')
+ $('trial').textContent=t('Did the export work? Share feedback on GitHub (public, no screenshots needed).','匯出順利嗎？到 GitHub 公開回饋，無需提供截圖。')
+ $('lookTitle').textContent=t('Video and GIF style','影片與 GIF 模板')
+ ;[t('Classic','經典漸層'),t('Midnight demo','深色產品展示'),t('Paper tutorial','白底教學')].forEach((name,i)=>$('look').options[i].textContent=name)
  const reader=$('reader')
  $('speechOptions').hidden=!(offline&&location.hostname==='eliot5566.github.io'&&window.Worker&&window.AudioContext)
  $('readerTitle').textContent=t('Video narration','影片旁白')
@@ -176,6 +181,28 @@ function draw(persist=true){
      next.textContent=i+1<a.length?(chinese()?'下一步 →':'Next step →'):(chinese()?'檢查並匯出 →':'Review & export →')
      next.onclick=()=>i+1<a.length?focusStep(i+1):$('export').click()
      el.append(next)
+   }
+   if(!$('speechOptions').hidden||s.script){
+     const details=document.createElement('details')
+     details.style.cssText='grid-column:1/-1;flex-basis:100%;min-width:0'
+     const summary=document.createElement('summary')
+     const script=document.createElement('textarea')
+     script.rows=2;script.maxLength=110;script.style.cssText='width:100%;box-sizing:border-box;font:inherit'
+     script.value=s.script||''
+     script.setAttribute('aria-label',(chinese()?'旁白稿 ':'Voiceover ')+(i+1))
+     const refresh=()=>{
+       summary.textContent=(chinese()?'旁白稿與字幕':'Voiceover and subtitles')+(s.script?' · '+s.script.length+'/110':chinese()?' · 沿用步驟說明':' · Same as caption')
+       script.placeholder=s.text
+     }
+     refresh()
+     input.addEventListener('input',refresh)
+     script.oninput=()=>{
+       if(script.value.trim())s.script=script.value
+       else delete s.script
+       refresh();change()
+     }
+     details.append(summary,document.createTextNode(chinese()?'自動旁白與 SRT 使用這段文字。留空沿用步驟說明。草稿會保留旁白稿。':'Used for automatic narration and SRT. Leave blank to read the caption. Drafts retain this text.'),script)
+     el.append(details)
    }
    $('list').append(el)
  })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-const src=readFileSync('docs/scan.js','utf8')+'\nexport {rank,chooseLocal,suggest}'
-const {rank,chooseLocal,suggest}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))
+const src=readFileSync('docs/scan.js','utf8')+'\nexport {rank,chooseLocal,suggest,purposes,phase}'
+const {rank,chooseLocal,suggest,purposes,phase}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))
 const label=(label,score,close=false)=>({label,score,close})
 const rows=[
  {labels:[label('Settings',100),label('Download',1000,true)]},
@@ -23,4 +23,15 @@ answer='[0,"untrusted"]'
 assert.equal(await chooseLocal(rows),false)
 assert.equal(rows[1].best.label,'Invoice')
 assert.equal(closed,2)
+assert.deepEqual(purposes(rows,true),['下載發票'])
+assert.deepEqual(purposes([{labels:[]}],true),[])
+assert.equal(phase(rows[0],false),'Action')
+assert.equal(phase({best:{label:'已儲存'}},true),'核對結果')
+const plan={}
+answer='{"goal":0,"steps":[0,0]}'
+assert(await chooseLocal(rows,undefined,purposes(rows,true),plan))
+assert.equal(plan.index,0)
+answer='{"goal":42,"steps":[0,1]}'
+assert.equal(await chooseLocal(rows,undefined,purposes(rows,true),plan),false)
+assert.equal(rows[1].best.label,'Download complete')
 console.log('PASS')

@@ -45,6 +45,10 @@ Orange outlines flag possible matches such as emails, Taiwan phone numbers or pa
 
 The invoice example opens with three editable screenshots. Review each step, confirm the privacy check under Export, then choose a speaking speed and generate the bundle. Slower speech may extend the video.
 
+- **Analyze all steps** suggests a title for common tasks such as downloading an invoice. Review the proposed goal before selecting it. The original title stays selected by default.
+- **Voiceover and subtitles** under each step lets you write a separate spoken line (up to 110 characters). Automatic narration and SRT use that line. The screen, GIF and handbook retain the short caption. Saved drafts include the spoken text.
+- Under **Export**, choose Classic, Midnight demo or Paper tutorial for video and GIF. The style applies to the current session. If Chrome reports a recording stall, keep the tab visible and close other intensive tasks.
+
 On the hosted editor, choose a language under Video narration, review each step and click Generate guide + GIF + narrated video. The first export fetches about 93 MB of verified voice assets from jsDelivr and Hugging Face. Text and images stay local. Narration follows your captions and extends the timeline as needed. Use the combined ZIP, not the individual silent movie controls. [Voice models and privacy](https://eliot5566.github.io/showme-studio/voice-info.html).
 
 ### Windows narration preview (current source checkout)

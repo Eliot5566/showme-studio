@@ -25,6 +25,13 @@ async function load(key){
  return bytes
 }
 const asURL=(bytes,type)=>URL.createObjectURL(new Blob([bytes],{type}))
+// Speech-only punctuation and letter names. Keep exported captions untouched.
+function spoken(text,lang){
+ const names={PDF:'P D F',API:'A P I',AI:'A I',MP4:lang==='zh'?'M P 四':'M P four'}
+ const line=text.replace(/\b(PDF|API|AI|MP4)\b/g,k=>names[k])
+   .replace(/\s*(?:→|➜|›)\s*/g,lang==='zh'?'，接著，':', then ')
+ return /[。！？.!?]$/.test(line)?line:line+(lang==='zh'?'。':'.')
+}
 self.onmessage=async({data:{texts,lang,pace=1}})=>{
  try{
    let loaded=0
@@ -47,7 +54,7 @@ self.onmessage=async({data:{texts,lang,pace=1}})=>{
    for(const [index,text] of texts.entries()){
      postMessage({step:index+1})
      ids=[]
-     module.callMain(['-l',lang==='zh'?'cmn':'en','--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data'])
+     module.callMain(['-l',lang==='zh'?'cmn':'en','--input',JSON.stringify([{text:spoken(text,lang)}]),'--espeak_data','/espeak-ng-data'])
      if(!ids.length||ids.length>420)throw Error('Check caption '+(index+1))
      const {output}=await session.run({
        input:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),
