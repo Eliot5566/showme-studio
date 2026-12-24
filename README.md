@@ -10,6 +10,21 @@
 
 Try the included **Studio.html** in desktop Chrome. No account, installation or network connection is needed to build a guide from images. Select **New guide**, drop PNG, JPEG or WebP images, then drag thumbnails to reorder. Edit a caption, pick a color and open Export. Check the images and text, then choose Motion studio to render a clip. Save a draft before refreshing.
 
+<details>
+<summary>Update a README walkthrough when one instruction changes</summary>
+
+[Open the timer sample](https://eliot5566.github.io/showme-studio/Studio.html?lang=en) and edit the caption above the first screenshot.
+
+| Before | After |
+| --- | --- |
+| Choose a 25-minute focus session | Set the focus timer to 25 minutes |
+
+Keep the other two steps. Select **Export**, review all three steps and tick the checkbox. Choose **Download ZIP** for the revised README and images. Open **Motion studio** and choose **GIF** to refresh the animation. Save a draft so you can make the next edit without starting over.
+
+![Updated timer walkthrough with the new first caption](examples/updated-guide.gif)
+
+</details>
+
 | Start here | What you can do |
 | --- | --- |
 | [Chrome extension](extension/README.md) | Record one page, mask details and edit screenshots |
